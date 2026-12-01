@@ -36,11 +36,11 @@ export function WorkflowActionFields({
     <div className="space-y-4">
       {!runnable ? (
         <p className="rounded-lg bg-[color:var(--wsu-stone)] px-3 py-2 text-xs text-[color:var(--wsu-muted)]">
-          You can configure this now; it will not run until a later plan.
+          This template can be saved, and it runs once it is enabled.
         </p>
       ) : null}
 
-      {templateKind === "alert" ? (
+      {["alert", "request_update", "request_update_weekly", "request_approval", "assign_someone"].includes(templateKind) ? (
         <>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-[color:var(--wsu-ink)]">Deliver to</legend>
@@ -64,7 +64,7 @@ export function WorkflowActionFields({
                   </span>
                 </span>
               </label>
-              <label className="flex items-start gap-3 rounded-xl border border-dashed border-[color:var(--wsu-border)] bg-white p-3 text-sm opacity-90">
+              <label className="flex items-start gap-3 rounded-xl border border-[color:var(--wsu-border)] bg-[color:var(--wsu-stone)]/30 p-3 text-sm">
                 <input
                   type="checkbox"
                   className="mt-0.5"
@@ -79,7 +79,7 @@ export function WorkflowActionFields({
                 <span>
                   <span className="font-medium text-[color:var(--wsu-ink)]">Email</span>
                   <span className="mt-0.5 block text-xs text-[color:var(--wsu-muted)]">
-                    Saved for later — uses the same delivery path once mail is configured.
+                    Sent through Amazon SES. Deliveries, bounces, and the other outcomes show under Activity, Email delivery.
                   </span>
                 </span>
               </label>
