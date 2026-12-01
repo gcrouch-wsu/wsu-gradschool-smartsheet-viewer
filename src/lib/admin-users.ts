@@ -15,7 +15,6 @@ import {
   type ManagedAdminRole,
   createAdminSessionToken,
   getAdminConfigurationError,
-  readAdminSessionToken,
   validateAdminPassword,
 } from "@/lib/admin-auth";
 

@@ -45,9 +45,12 @@ export function EditRowDrawer({
   const [error, setError] = useState<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const requestCloseRef = useRef<(() => void) | null>(null);
-  const lastRowRef = useRef(row);
-  if (row) lastRowRef.current = row;
-  const displayRow = row ?? lastRowRef.current;
+  // Keep the last open row so the drawer can finish its close animation after `row` clears.
+  const [cachedRow, setCachedRow] = useState(row);
+  if (row && row !== cachedRow) {
+    setCachedRow(row);
+  }
+  const displayRow = row ?? cachedRow;
 
   const editableFieldGroups = useMemo(
     () => contributor?.editingConfig?.editableFieldGroups ?? [],

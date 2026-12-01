@@ -1,7 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { ContributorProvider } from "@/components/views/contributor/ContributorContext";
 import { DisplayTimezoneProvider } from "@/components/views/shared/DisplayTimezoneContext";
@@ -19,6 +18,7 @@ import {
 import type { LayoutType, ResolvedView, ResolvedViewRow } from "@/lib/config/types";
 import type { ContributorEditingClientConfig } from "@/lib/contributor-utils";
 import { canOpenContributorEditor } from "@/components/views/layouts/contributor-editor";
+import { navigateToLogout } from "@/lib/okta/navigate-logout";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -67,7 +67,6 @@ export function ViewWithSearchAndIndex({
   adminUnrestrictedEditing?: boolean;
   contributorRowsFiltered?: boolean;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
@@ -244,7 +243,7 @@ export function ViewWithSearchAndIndex({
       return;
     }
 
-    window.location.assign("/api/auth/okta/logout?next=/");
+    navigateToLogout("/");
   }
 
   function handleEditRow(rowId: string | number, triggerElement?: HTMLElement | null) {

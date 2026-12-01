@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { FormBrandHeader } from "@/components/forms/submission/FormBrandHeader";
 import { StudentLoginForm } from "@/components/forms/student/StudentLoginForm";
 import type { ContactChangeRequest } from "@/lib/forms/store/contact-change-requests";
+import { navigateToLogout } from "@/lib/okta/navigate-logout";
 
 type SheetSummary = {
   sheetId: string;
@@ -43,7 +43,6 @@ function statusChipClass(status: string) {
 }
 
 export function StudentPortal({ initialEmail }: { initialEmail: string | null }) {
-  const router = useRouter();
   const [email, setEmail] = useState<string | null>(initialEmail);
   const [sheets, setSheets] = useState<SheetSummary[]>([]);
   const [sheetsError, setSheetsError] = useState("");
@@ -196,8 +195,8 @@ export function StudentPortal({ initialEmail }: { initialEmail: string | null })
     }
   }
 
-  async function signOut() {
-    window.location.assign("/api/auth/okta/logout?next=/");
+  function signOut() {
+    navigateToLogout("/");
   }
 
   const selectedStage = stages.find((s) => s.name === stageTitle);

@@ -71,8 +71,10 @@ export function Modal({
   const titleId = useId();
   const descriptionId = useId();
 
-  onCloseRef.current = onClose;
-  openRef.current = open;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+    openRef.current = open;
+  }, [onClose, open]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
