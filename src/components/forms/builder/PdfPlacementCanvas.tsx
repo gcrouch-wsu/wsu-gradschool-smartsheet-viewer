@@ -78,7 +78,7 @@ export function PdfPlacementCanvas({
         const data = new Uint8Array(await response.arrayBuffer());
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+        const doc = await pdfjs.getDocument({ data }).promise;
         if (cancelled) {
           await doc.destroy();
           return;
