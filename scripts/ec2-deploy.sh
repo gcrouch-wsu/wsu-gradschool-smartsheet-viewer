@@ -4,6 +4,7 @@
 # (DB_SECRET_ID in ENV_FILE). The instance role reads that secret.
 set -euo pipefail
 
+
 APP_DIR="${APP_DIR:-/opt/gradschoolportal}"
 ENV_FILE="${ENV_FILE:-/etc/gradschoolportal.env}"
 SERVICE="${SERVICE:-gradschoolportal}"
