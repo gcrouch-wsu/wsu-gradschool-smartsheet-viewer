@@ -1,0 +1,15 @@
+[Unit]
+Description=Graduate School viewer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/gradschoolportal
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/gradschoolportal.env
+ExecStart=/bin/bash /opt/gradschoolportal/scripts/with-db-secret.sh npm start
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
