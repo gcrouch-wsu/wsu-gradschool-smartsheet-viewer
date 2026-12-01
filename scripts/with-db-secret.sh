@@ -18,9 +18,9 @@ const fs = require("fs");
 const secret = JSON.parse(fs.readFileSync(0, "utf8"));
 const user = encodeURIComponent(secret.username || "");
 const password = encodeURIComponent(secret.password || "");
-const host = secret.host;
-const port = secret.port || 5432;
-const db = secret.dbname || secret.dbName || "";
+const host = secret.host || process.env.DB_HOST || "";
+const port = secret.port || process.env.DB_PORT || 5432;
+const db = secret.dbname || secret.dbName || process.env.DB_NAME || "";
 if (!user || !password || !host || !db) {
   console.error("Secret is missing username, password, host, or dbname.");
   process.exit(1);
