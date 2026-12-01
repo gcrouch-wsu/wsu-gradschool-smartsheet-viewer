@@ -29,7 +29,7 @@ if [[ -z "${DB_SECRET_ID:-}" ]]; then
   exit 1
 fi
 
-npm ci
+npm ci --include=dev
 npm run build
 bash "$APP_DIR/scripts/with-db-secret.sh" npm run migrate
 systemctl restart "$SERVICE"
