@@ -226,7 +226,7 @@ EC2 IAM Role          ──▶ AWS Secrets Manager ──▶ RDS username + pas
    - Click **Next** → check **`gradschoolportal`** → **Include as pending below** → **Create target group**.
 2. **Create ALB:**
    - Go to **EC2 → Load Balancers → Create load balancer → Application Load Balancer**.
-   - **Name:** `alb-gradschoolportal`, **Scheme:** `Internet-facing`
+   - **Name:** `wsu-gradschool-portal`, **Scheme:** `Internet-facing`
    - **Network mapping:** your VPC, check **both `public` subnets** (`0.0.0.0/0 → igw-...`)
    - **Security groups:** select **`wsu-alb-gradschoolportal`** (uncheck `default`)
    - **Listeners and routing:** `HTTP : 80` → Forward to **`tg-gradschoolportal`**
