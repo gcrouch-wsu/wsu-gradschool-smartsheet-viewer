@@ -584,6 +584,7 @@ BEGIN
       AND data_type = 'bigint'
   ) THEN
     ALTER TABLE IF EXISTS rows DROP CONSTRAINT IF EXISTS rows_sheet_id_fkey;
+    ALTER TABLE IF EXISTS rows DROP CONSTRAINT IF EXISTS local_rows_sheet_id_fkey;
     ALTER TABLE IF EXISTS report_rows DROP CONSTRAINT IF EXISTS report_rows_report_id_fkey;
 
     ALTER TABLE sheets ALTER COLUMN sheet_id TYPE TEXT USING sheet_id::text;
