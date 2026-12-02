@@ -14,7 +14,7 @@ name: Deploy EC2
 
 on:
   push:
-    branches: [main, feat/busola/refactor_workflow]
+    branches: [main, master]
 
 concurrency:
   group: deploy-ec2
