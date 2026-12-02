@@ -27,15 +27,6 @@ export interface FormApproverSessionReadResult {
   message?: string;
 }
 
-interface FormApproverUserDbRow {
-  id: string;
-  email: string;
-  password_hash: string;
-  password_salt: string;
-  created_at: string | Date;
-  updated_at: string | Date;
-}
-
 export interface FormApproverUserRecord {
   id: string;
   email: string;
@@ -69,31 +60,12 @@ export function getFormApproverConfigurationError() {
   return null;
 }
 
-function encodePayload(payload: FormApproverSessionPayload) {
-  return Buffer.from(JSON.stringify(payload)).toString("base64url");
-}
-
 function decodePayload(value: string) {
   return JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<FormApproverSessionPayload>;
 }
 
 function signPayload(payload: string) {
   return createHmac("sha256", getApproverSessionSecret()).update(payload).digest("base64url");
-}
-
-function toIsoTimestamp(value: string | Date) {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function toApproverUserRecord(row: FormApproverUserDbRow): FormApproverUserRecord {
-  return {
-    id: row.id,
-    email: normalizeApproverEmail(row.email),
-    passwordHash: row.password_hash,
-    passwordSalt: row.password_salt,
-    createdAt: toIsoTimestamp(row.created_at),
-    updatedAt: toIsoTimestamp(row.updated_at),
-  };
 }
 
 async function ensureApproverAuthStorage() {

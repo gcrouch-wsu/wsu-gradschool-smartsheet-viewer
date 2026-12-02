@@ -1,9 +1,9 @@
 {
-  "name": "wsu-gradschool-smartsheet-viewer",
+  "name": "graduateschoolportal",
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev --webpack -p 8080",
@@ -18,6 +18,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@oddbird/css-anchor-positioning": "^0.10.2",
+    "@oddbird/popover-polyfill": "^0.7.3",
     "@tiptap/extension-bubble-menu": "^3.20.4",
     "@tiptap/extension-color": "^3.20.4",
     "@tiptap/extension-font-family": "^3.20.4",
@@ -33,7 +35,9 @@
     "exceljs": "^4.4.0",
     "jose": "^6.2.12",
     "next": "^16.4.6",
+    "nodemailer": "^10.6.0",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.4.296",
     "pg": "^8.20.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -43,12 +47,13 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.18.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.1",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.3",
+    "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^8.0.8",
@@ -56,10 +61,10 @@
   },
   "overrides": {
     "minimatch@10.2.4": {
-      "brace-expansion": "5.0.5"
+      "brace-expansion": "5.1.0"
     },
     "minimatch@3.1.5": {
-      "brace-expansion": "1.1.13"
+      "brace-expansion": "1.1.22"
     },
     "tinyglobby": {
       "picomatch": "4.0.7"

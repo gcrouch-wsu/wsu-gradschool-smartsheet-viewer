@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import type { ExcelEditableType, ExcelImportColumn, ExcelImportOverride } from "@/lib/forms/excel-import-types";
 
 interface SheetOption {
-  id: number;
+  id: string | number;
   name: string;
 }
 
@@ -403,7 +403,7 @@ export function CreateFormModal({
                   Excel import creates columns and data only — no Approval Request automations.
                   {allowTemplateMode
                     ? " Use a template if you need post-submission workflows."
-                    : " Configure workflows in-app after create."}
+                    : " Configure workflows in-app after creating the form."}
                 </p>
               </div>
             ) : null}

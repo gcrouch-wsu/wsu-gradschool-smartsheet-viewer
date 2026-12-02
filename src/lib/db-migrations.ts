@@ -2,7 +2,8 @@
  * Versioned SQL migrations. Applied on first DB access when DATABASE_URL is set.
  * File-store mode (no DATABASE_URL) skips migrations entirely.
  *
- * Only `001_platform_schema.sql` exists; it is always re-applied (idempotent).
+ * Only `001_platform_schema.sql` exists. It is always re-applied (idempotent).
+ * Former 002–012 files are recorded in schema_migrations and are not run separately.
  */
 import { access, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -26,6 +27,10 @@ const SUPERSEDED = [
   "006_app_settings.sql",
   "007_local_sheets.sql",
   "008_rename_local_sheets_to_sheets.sql",
+  "009_text_resource_ids.sql",
+  "010_workflow_execution.sql",
+  "011_ses_events.sql",
+  "012_workflow_delivery_message.sql",
 ] as const;
 
 const RLS_TABLES = [
@@ -50,6 +55,10 @@ const RLS_TABLES = [
   "audit_events",
   "workflows",
   "workflow_runs",
+  "workflow_deliveries",
+  "workflow_decisions",
+  "workflow_pending",
+  "workflow_row_locks",
   "user_notifications",
   "users",
   "roles",
@@ -64,6 +73,7 @@ const RLS_TABLES = [
   "discussions",
   "sheet_automations",
   "id_counters",
+  "ses_events",
 ] as const;
 
 let migratePromise: Promise<void> | null = null;

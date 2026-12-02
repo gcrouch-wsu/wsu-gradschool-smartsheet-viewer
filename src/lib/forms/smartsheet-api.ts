@@ -82,7 +82,7 @@ async function listAllTokenPages(path: string, maxItems = 100): Promise<unknown[
 }
 
 export interface SheetSummary {
-  id: number;
+  id: string | number;
   name: string;
 }
 
@@ -214,7 +214,9 @@ export type CreateSheetColumn = {
 export async function createSheet(name: string, columns: CreateSheetColumn[]): Promise<unknown> {
   return withFormsErrors(async () => {
     if (!(await isSmartsheetApiEnabled())) {
-      return sheetStore.createImportedSheet(name, columns);
+      // Match Smartsheet create response shape so registry/create can always use `.result`.
+      const sheet = await sheetStore.createImportedSheet(name, columns);
+      return { result: { id: sheet.id, name: sheet.name } };
     }
     return api("/sheets", {
       method: "POST",
@@ -241,8 +243,8 @@ export async function addRows(
       fromImported: async () => {
         const created = await sheetStore.addImportedRows(sheetId, rows);
         for (const row of created) {
-          const id = Number((row as { id?: number }).id);
-          if (Number.isFinite(id)) {
+          const id = (row as { id?: string | number }).id;
+          if (id !== undefined && id !== null && String(id).trim() !== "") {
             await sheetStore.emitLocalRowEvents(sheetId, [
               { eventType: "created", objectId: id, rowId: id },
             ]);
@@ -306,7 +308,7 @@ export async function getRow(sheetId: string | number, rowId: string | number): 
 export async function getSheetHead(sheetId: string | number): Promise<{
   columns: Array<{ id: number; title?: string; primary?: boolean }>;
   row: {
-    id: number;
+    id: string | number;
     cells?: Array<{ columnId: number; value?: unknown; displayValue?: unknown; objectValue?: unknown }>;
   } | null;
 }> {
@@ -338,7 +340,7 @@ export async function getSheetHead(sheetId: string | number): Promise<{
 export async function updateRows(
   sheetId: string | number,
   rows: {
-    id: number;
+    id: number | string;
     cells: Array<
       | { columnId: number; value: string | boolean }
       | { columnId: number; objectValue: unknown }
@@ -651,6 +653,17 @@ export async function copyRows(
   return api(`/sheets/${sheetId}/rows/copy${q}`, {
     method: "POST",
     body: JSON.stringify({ rowIds, to: { sheetId: toSheetId } }),
+  });
+}
+
+export async function setRowsLocked(
+  sheetId: string | number,
+  rowIds: number[],
+  locked: boolean,
+): Promise<unknown> {
+  return api(`/sheets/${sheetId}/rows`, {
+    method: "PUT",
+    body: JSON.stringify(rowIds.map((id) => ({ id, locked }))),
   });
 }
 

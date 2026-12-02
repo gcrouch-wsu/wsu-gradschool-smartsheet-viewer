@@ -1,7 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { ContributorProvider } from "@/components/views/contributor/ContributorContext";
 import { DisplayTimezoneProvider } from "@/components/views/shared/DisplayTimezoneContext";
@@ -19,6 +18,7 @@ import {
 import type { LayoutType, ResolvedView, ResolvedViewRow } from "@/lib/config/types";
 import type { ContributorEditingClientConfig } from "@/lib/contributor-utils";
 import { canOpenContributorEditor } from "@/components/views/layouts/contributor-editor";
+import { navigateToLogout } from "@/lib/okta/navigate-logout";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -63,15 +63,14 @@ export function ViewWithSearchAndIndex({
   viewId?: string;
   contributorEmail?: string | null;
   editingConfig?: ContributorEditingClientConfig | null;
-  editableRowIds?: number[];
+  editableRowIds?: Array<string | number>;
   adminUnrestrictedEditing?: boolean;
   contributorRowsFiltered?: boolean;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
-  const [editingRowId, setEditingRowId] = useState<number | null>(null);
+  const [editingRowId, setEditingRowId] = useState<string | number | null>(null);
   const editReturnFocusRef = useRef<HTMLElement | null>(null);
   /** `null` = All campuses */
   const [selectedCampus, setSelectedCampus] = useState<string | null>(null);
@@ -156,7 +155,7 @@ export function ViewWithSearchAndIndex({
   }, [fullProgramGroups, filteredRows]);
 
   const letterToRowId = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, string | number>();
     for (const row of filteredView.rows) {
       const letter = getIndexLetter(view, row);
       if (!map.has(letter)) {
@@ -244,10 +243,10 @@ export function ViewWithSearchAndIndex({
       return;
     }
 
-    window.location.assign("/api/auth/okta/logout?next=/");
+    navigateToLogout("/");
   }
 
-  function handleEditRow(rowId: number, triggerElement?: HTMLElement | null) {
+  function handleEditRow(rowId: string | number, triggerElement?: HTMLElement | null) {
     if (!editableRowIdSet.has(rowId)) {
       return;
     }

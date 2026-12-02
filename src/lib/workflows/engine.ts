@@ -1,22 +1,21 @@
 import type { SmartsheetCell, SmartsheetRow, ViewFilterConfig } from "@/lib/config/types";
-import { listSourceConfigs } from "@/lib/config/store";
 import { applyViewFilters } from "@/lib/filters";
 import * as ss from "@/lib/forms/smartsheet-api";
-import { fieldsFromCells, loadColumnIndex, renderAlertCopy } from "@/lib/workflows/alert-content";
-import { emailsFromContactCell, extractEmails, normalizeEmail } from "@/lib/workflows/recipients";
-import { insertNotifications } from "@/lib/workflows/notifications";
-import { notificationHref } from "@/lib/workflows/visible-notifications";
-import { insertWorkflowRun, listEnabledRunnableWorkflows, updateWorkflowRun } from "@/lib/workflows/store";
+import { extractEmails } from "@/lib/workflows/recipients";
+import { performWorkflowAction } from "@/lib/workflows/execute-action";
+import { enqueuePendingRow, insertWorkflowRun, listEnabledRunnableWorkflows, markWorkflowRunFailed } from "@/lib/workflows/store";
 import type { TriggerEvent, WorkflowRecord } from "@/lib/workflows/types";
 
 export interface WebhookWorkflowEvent {
-  sheetId: number;
+  sheetId: string | number;
   eventType: string;
   objectType?: string;
-  objectId: number;
-  rowId?: number;
+  objectId: string | number;
+  rowId?: string | number;
   columnId?: number;
   timestamp?: string;
+  /** Set when this process wrote the row while running a workflow. */
+  origin?: "workflow";
 }
 
 const DELETE_EVENTS = /delet/i;
@@ -32,11 +31,17 @@ function mapEventToTrigger(event: WebhookWorkflowEvent): TriggerEvent | null {
   return "row_updated";
 }
 
-function resolveRowId(event: WebhookWorkflowEvent, mapped: TriggerEvent): number | null {
-  if (event.rowId && event.rowId > 0) return event.rowId;
-  if (mapped !== "columns_changed" && event.objectId > 0) return event.objectId;
-  if (event.objectId > 0 && !event.columnId) return event.objectId;
-  return event.objectId > 0 ? event.objectId : null;
+function isPresentId(value: string | number | undefined): value is string | number {
+  if (value === undefined || value === null || value === "") return false;
+  if (typeof value === "number") return Number.isFinite(value) && value !== 0;
+  return Boolean(String(value).trim());
+}
+
+function resolveRowId(event: WebhookWorkflowEvent, mapped: TriggerEvent): string | number | null {
+  if (isPresentId(event.rowId)) return event.rowId;
+  if (mapped !== "columns_changed" && isPresentId(event.objectId)) return event.objectId;
+  if (isPresentId(event.objectId) && !event.columnId) return event.objectId;
+  return isPresentId(event.objectId) ? event.objectId : null;
 }
 
 function triggerMatches(workflow: WorkflowRecord, mapped: TriggerEvent, columnId?: number): boolean {
@@ -53,7 +58,7 @@ function triggerMatches(workflow: WorkflowRecord, mapped: TriggerEvent, columnId
 }
 
 function toFilterRow(
-  rowId: number,
+  rowId: string | number,
   cells: Array<{ columnId: number; value?: unknown; displayValue?: unknown; objectValue?: unknown }>,
 ): SmartsheetRow {
   const cellsById: Record<number, SmartsheetCell> = {};
@@ -67,10 +72,15 @@ function toFilterRow(
       objectValue: cell.objectValue,
     };
   }
-  return { id: rowId, cellsById, cellsByTitle: {} };
+  const numericId = typeof rowId === "number" ? rowId : Number(rowId);
+  return {
+    id: Number.isFinite(numericId) ? numericId : 0,
+    cellsById,
+    cellsByTitle: {},
+  };
 }
 
-function eventKey(event: WebhookWorkflowEvent, rowId: number | null): string {
+function eventKey(event: WebhookWorkflowEvent, rowId: string | number | null): string {
   const stamp = event.timestamp ? Date.parse(event.timestamp) : Date.now();
   const bucket = Number.isFinite(stamp) ? Math.floor(stamp / 60_000) : Math.floor(Date.now() / 60_000);
   return `${event.eventType}:${event.objectType ?? "row"}:${event.objectId}:${rowId ?? 0}:${event.columnId ?? 0}:${bucket}`;
@@ -81,7 +91,17 @@ export function rowMatchesConditions(row: SmartsheetRow, conditions: ViewFilterC
   return applyViewFilters([row], conditions).length === 1;
 }
 
+export function cellsMatchConditions(
+  rowId: string | number,
+  cells: Array<{ columnId: number; value?: unknown; displayValue?: unknown; objectValue?: unknown }>,
+  conditions: ViewFilterConfig[],
+): boolean {
+  return rowMatchesConditions(toFilterRow(rowId, cells), conditions);
+}
+
 export async function evaluateWebhookEvents(events: WebhookWorkflowEvent[]): Promise<void> {
+  const { tickWorkflows } = await import("@/lib/workflows/scheduler");
+  void tickWorkflows();
   for (const event of events) {
     try {
       await evaluateOne(event);
@@ -92,8 +112,8 @@ export async function evaluateWebhookEvents(events: WebhookWorkflowEvent[]): Pro
 }
 
 async function evaluateOne(event: WebhookWorkflowEvent): Promise<void> {
-  // Allow negative sheet ids for sheets created in the imported store.
-  if (!Number.isFinite(event.sheetId) || event.sheetId === 0) return;
+  if (event.origin === "workflow") return;
+  if (!isPresentId(event.sheetId)) return;
   const mapped = mapEventToTrigger(event);
   if (!mapped) return;
 
@@ -105,7 +125,7 @@ async function evaluateOne(event: WebhookWorkflowEvent): Promise<void> {
   if (!rowId) return;
 
   let raw: {
-    id?: number;
+    id?: string | number;
     cells?: Array<{ columnId: number; value?: unknown; displayValue?: unknown; objectValue?: unknown }>;
   };
   try {
@@ -114,17 +134,15 @@ async function evaluateOne(event: WebhookWorkflowEvent): Promise<void> {
     return;
   }
 
-  const columns = await loadColumnIndex(event.sheetId);
   const filterRow = toFilterRow(rowId, raw.cells ?? []);
-  const fields = fieldsFromCells(columns, raw.cells ?? []);
-  const sources = await listSourceConfigs();
-  const source = sources.find(
-    (entry) => entry.sourceType === "sheet" && String(entry.smartsheetId) === String(event.sheetId),
-  );
-  const href = source ? notificationHref(source, rowId, "staff") : undefined;
 
   for (const workflow of matching) {
+    if (workflow.templateKind === "request_update_weekly") continue;
     if (!rowMatchesConditions(filterRow, workflow.conditions)) continue;
+    if (workflow.trigger.delivery === "batched") {
+      await enqueuePendingRow(workflow.id, rowId);
+      continue;
+    }
     const key = eventKey(event, rowId);
     const run = await insertWorkflowRun({
       workflowId: workflow.id,
@@ -132,60 +150,21 @@ async function evaluateOne(event: WebhookWorkflowEvent): Promise<void> {
       rowId,
       eventKey: key,
       status: "pending",
+      source: "webhook",
     });
     if (!run) continue;
-
     try {
-      const emails = resolveRecipients(workflow, raw.cells ?? []);
-      if (!emails.length) {
-        await updateWorkflowRun(run.id, "skipped", "No recipients.");
-        continue;
-      }
-      const rendered = renderAlertCopy({
-        titleTemplate: workflow.action.title || workflow.name,
-        bodyTemplate: workflow.action.body || "",
-        fallbackTitle: workflow.name,
-        fields,
-        primaryTitle: columns.primaryTitle,
-        includeColumnIds: workflow.action.includeColumnIds,
-        idByTitle: columns.idByTitle,
-      });
-      await insertNotifications({
-        emails,
-        title: rendered.title,
-        body: rendered.body,
-        payload: {
-          sheetId: String(event.sheetId),
-          rowId,
-          href,
-          fields: rendered.fields,
-          templateKind: workflow.templateKind,
-        },
-        workflowId: workflow.id,
+      await performWorkflowAction({
+        workflow,
         runId: run.id,
+        attemptCount: run.attemptCount,
+        rowId,
+        cells: raw.cells ?? [],
       });
-      await updateWorkflowRun(run.id, "sent");
     } catch (error) {
-      await updateWorkflowRun(run.id, "failed", error instanceof Error ? error.message : "Workflow failed.");
+      await markWorkflowRunFailed(run.id, run.attemptCount, error instanceof Error ? error.message : "Workflow failed.");
     }
   }
-}
-
-function resolveRecipients(
-  workflow: WorkflowRecord,
-  cells: Array<{ columnId: number; value?: unknown; displayValue?: unknown; objectValue?: unknown }>,
-): string[] {
-  const emails = new Set<string>();
-  for (const email of workflow.action.recipients?.userEmails ?? []) {
-    const normalized = normalizeEmail(email);
-    if (normalized) emails.add(normalized);
-  }
-  const contactId = workflow.action.recipients?.contactColumnId;
-  if (contactId) {
-    const cell = cells.find((cell) => cell.columnId === contactId);
-    for (const email of emailsFromContactCell(cell)) emails.add(email);
-  }
-  return [...emails];
 }
 
 export function parseWebhookEvent(raw: unknown, fallbackSheetId: number): WebhookWorkflowEvent | null {

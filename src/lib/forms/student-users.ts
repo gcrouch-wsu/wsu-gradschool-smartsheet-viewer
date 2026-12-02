@@ -2,8 +2,8 @@
  * Student portal accounts and sessions — separate from contributor_users / contributor cookie.
  */
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { ensureConfigTables, isDatabaseConfigEnabled, queryConfigDb } from "@/lib/config/config-db";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { ensureConfigTables, isDatabaseConfigEnabled } from "@/lib/config/config-db";
 import {
   CONTRIBUTOR_SESSION_SECRET_ENV_VAR,
   hashContributorPassword,
@@ -37,15 +37,6 @@ export interface StudentSessionReadResult {
   payload?: StudentSessionPayload;
   status?: number;
   message?: string;
-}
-
-interface StudentUserDbRow {
-  id: string;
-  email: string;
-  password_hash: string;
-  password_salt: string;
-  created_at: string | Date;
-  updated_at: string | Date;
 }
 
 export interface StudentUserRecord {
@@ -84,31 +75,12 @@ export function getStudentConfigurationError() {
   return null;
 }
 
-function encodePayload(payload: StudentSessionPayload) {
-  return Buffer.from(JSON.stringify(payload)).toString("base64url");
-}
-
 function decodePayload(value: string) {
   return JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<StudentSessionPayload>;
 }
 
 function signPayload(payload: string) {
   return createHmac("sha256", getStudentSessionSecret()).update(payload).digest("base64url");
-}
-
-function toIsoTimestamp(value: string | Date) {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function toStudentUserRecord(row: StudentUserDbRow): StudentUserRecord {
-  return {
-    id: row.id,
-    email: normalizeContributorEmail(row.email),
-    passwordHash: row.password_hash,
-    passwordSalt: row.password_salt,
-    createdAt: toIsoTimestamp(row.created_at),
-    updatedAt: toIsoTimestamp(row.updated_at),
-  };
 }
 
 let studentAuthStorageReady = false;
@@ -311,13 +283,6 @@ export async function createStudentUser(email: string, password: string) {
 }
 
 export const STUDENT_RESET_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-
-interface StudentResetTokenPayload {
-  email: string;
-  nonce: string;
-  issuedAt: number;
-  expiresAt: number;
-}
 
 export async function createStudentResetToken(email: string): Promise<string> {
   await ensureStudentAuthStorage();

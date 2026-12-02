@@ -146,11 +146,27 @@ If Postgres is Supabase, Security Advisor expects Row Level Security on `public`
 
 Sanitize server-side with **`sanitize-html`** only. Avoid adding **`jsdom`** to the server bundle in production.
 
-### Deploy steps
+### Deploy steps (AWS EC2 + RDS + ALB)
 
-1. Push the repository to your Git host and connect it to Railway or your chosen host.
-2. Configure the environment variables above.
-3. Deploy. The production build command must remain **`next build --webpack`** unless you have re-tested TipTap and `pg` without it.
+> For the full click-by-click AWS Console & CLI runbook (IAM policies, Security Groups, EC2 bootstrap, ALB, GitHub OIDC, and operations commands), see **[docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md)**.
+
+1. **Network & Security Groups:**
+   - **ALB (`alb-gradschoolportal`)** in `public` subnets (`wsu-alb-gradschoolportal` SG: inbound `80`/`443`, outbound `3000` → EC2 SG).
+   - **EC2 (`gradschoolportal`)** in a `nat-egress` subnet, no public IP (`default` SG: inbound `3000` ← ALB SG; outbound `80`/`443`/`53` + `5432` → RDS SG).
+   - **RDS PostgreSQL 16** in `private` subnets (`wsu-rds-gradschoolportal` SG: inbound `5432` ← EC2 SG), with RDS-managed credentials in Secrets Manager.
+2. **IAM Roles:**
+   - **EC2 role (`GradSchoolPortalEC2Role`):** `AmazonSSMManagedInstanceCore`, `secretsmanager:GetSecretValue` on the RDS secret, and CloudWatch Logs + KMS permissions for SSM Session Manager.
+   - **GitHub OIDC deploy role (`GradSchoolPortalGitHubDeploy`):** trusts `token.actions.githubusercontent.com` for this repo and allows `ssm:SendCommand` + `ssm:GetCommandInvocation`.
+3. **EC2 Bootstrap (`/opt/gradschoolportal`):**
+   - Install `git` and Node.js 24 (symlinked into `/usr/local/bin`).
+   - Download the AWS RDS CA bundle to `/etc/pki/tls/certs/rds-global-bundle.pem`.
+   - Create `/etc/gradschoolportal.env` (`chmod 600`) with `AWS_REGION`, `DB_SECRET_ID`, `DB_HOST`, `DB_NAME`, `NODE_EXTRA_CA_CERTS`, `SMARTSHEET_API_TOKEN`, admin credentials, session secrets, `SMARTSHEETS_VIEW_TRUST_PROXY_HEADERS=true`, `PORT=3000`, and `NODE_ENV=production`.
+   - Install `deploy/gradschool-viewer.service` as `/etc/systemd/system/gradschoolportal.service`, then run `npm ci --include=dev`, `npm run build`, `scripts/with-db-secret.sh npm run migrate`, and `systemctl enable --now gradschoolportal`.
+4. **CI/CD (`.github/workflows/deploy-ec2.yml`):**
+   - Set GitHub repository secrets `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION`, and `EC2_INSTANCE_ID`.
+   - Pushes to `main` (and `feat/busola/refactor_workflow`) run `scripts/ec2-deploy.sh` on EC2 via SSM (`git fetch` → `npm ci --include=dev` → `npm run build` → `npm run migrate` → `systemctl restart gradschoolportal`).
+5. **Custom Domain, HTTPS & Okta (Go-Live):**
+   - Point your WSU subdomain to the ALB DNS name, attach an ACM certificate to an HTTPS `443` listener on the ALB, and add `SMARTSHEETS_VIEW_PUBLIC_BASE_URL` + `OKTA_*` to `/etc/gradschoolportal.env` before restarting `gradschoolportal`.
 
 ### Production go-live (first launch)
 
@@ -169,6 +185,4 @@ Track optional hardening, operational follow-ups, and product ideas in your issu
 - `src/app/` - Next.js App Router (public views and admin API)
 - `src/components/` - UI components (public layouts and admin builder)
 - `src/lib/` - Business logic (Smartsheet client, transforms, filters)
-- `config/sources/` - Source configuration files (JSON fallback when DB is not used)
-- `config/views/` - View configuration files (JSON fallback when DB is not used)
-- `config/themes/` - Custom theme preset files (JSON)
+- Sources, views, forms, and the audit log are stored in Postgres (`DATABASE_URL`)

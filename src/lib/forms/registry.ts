@@ -7,17 +7,33 @@ import { saveSourceConfig } from "@/lib/config/admin-store";
 import { getSourceConfigById, listSourceConfigs } from "@/lib/config/store";
 import type { FormProvenance, SourceConfig } from "@/lib/config/types";
 import { validateSourceConfig } from "@/lib/config/validation";
-import { ensureFormsTables, isFormsDatabaseEnabled, queryFormsDb } from "@/lib/forms/db";
+import { ensureFormsTables, queryFormsDb } from "@/lib/forms/db";
 import { normalizeFormSlug, slugFromFormName } from "@/lib/forms/slug";
-import {
-  readRegistry,
-  writeRegistry,
-  type FormEntry,
-  type RegistryShape,
-} from "@/lib/forms/store/file-store";
 import { slugify } from "@/lib/utils";
 
-export type { FormEntry };
+export interface FormEntry {
+  id: string;
+  name: string;
+  createdAt: string;
+  source: "template" | "scratch" | "imported" | "sample" | "excel";
+  /** Public path segment for `/f/[slug]`. */
+  slug?: string;
+  /** When true, anonymous users may load/submit via the public URL. Independent of activeSheetId. */
+  public?: boolean;
+  publishedAt?: string;
+  /** Unified catalog: Admin source slug when backed by SourceConfig. */
+  sourceConfigId?: string;
+}
+
+export interface RegistryShape {
+  /** Preferred: Admin source id (slug) for the Forms workspace. */
+  activeSourceId?: string;
+  /** Legacy: Smartsheet sheet id string. Used as fallback until migration. */
+  activeSheetId: string;
+  /** Legacy forms list — read for migration; new writes keep this empty after migrate. */
+  forms: FormEntry[];
+  migratedToSourcesAt?: string;
+}
 
 const REGISTRY_ROW_ID = "registry";
 
@@ -56,24 +72,21 @@ function ensureFormEntryDefaults(form: FormEntry): FormEntry {
 }
 
 async function readPreferenceRaw(): Promise<RegistryShape> {
-  if (isFormsDatabaseEnabled()) {
-    await ensureFormsTables();
-    const { rows } = await queryFormsDb<{ data: RegistryShape }>(
-      "SELECT data FROM form_registry WHERE id = $1",
-      [REGISTRY_ROW_ID],
-    );
-    const row = rows[0];
-    if (row?.data) {
-      return {
-        activeSourceId: row.data.activeSourceId ?? "",
-        activeSheetId: row.data.activeSheetId ?? "",
-        forms: Array.isArray(row.data.forms) ? row.data.forms : [],
-        migratedToSourcesAt: row.data.migratedToSourcesAt,
-      };
-    }
-    return { activeSheetId: "", forms: [] };
+  await ensureFormsTables();
+  const { rows } = await queryFormsDb<{ data: RegistryShape }>(
+    "SELECT data FROM form_registry WHERE id = $1",
+    [REGISTRY_ROW_ID],
+  );
+  const row = rows[0];
+  if (row?.data) {
+    return {
+      activeSourceId: row.data.activeSourceId ?? "",
+      activeSheetId: row.data.activeSheetId ?? "",
+      forms: Array.isArray(row.data.forms) ? row.data.forms : [],
+      migratedToSourcesAt: row.data.migratedToSourcesAt,
+    };
   }
-  return readRegistry();
+  return { activeSheetId: "", forms: [] };
 }
 
 async function writePreference(preference: RegistryShape): Promise<void> {
@@ -83,16 +96,12 @@ async function writePreference(preference: RegistryShape): Promise<void> {
     forms: preference.forms ?? [],
     migratedToSourcesAt: preference.migratedToSourcesAt,
   };
-  if (isFormsDatabaseEnabled()) {
-    await ensureFormsTables();
-    await queryFormsDb(
-      `INSERT INTO form_registry (id, data) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET data = $2`,
-      [REGISTRY_ROW_ID, JSON.stringify(next)],
-    );
-    return;
-  }
-  await writeRegistry(next);
+  await ensureFormsTables();
+  await queryFormsDb(
+    `INSERT INTO form_registry (id, data) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET data = $2`,
+    [REGISTRY_ROW_ID, JSON.stringify(next)],
+  );
 }
 
 async function uniqueSourceId(baseLabel: string, sheetId: string, existingIds: Set<string>): Promise<string> {
@@ -205,10 +214,10 @@ async function listFormSources(): Promise<SourceConfig[]> {
 }
 
 async function findSourceBySheetId(sheetId: string): Promise<SourceConfig | null> {
-  const num = Number(sheetId);
-  if (!Number.isFinite(num)) return null;
+  const key = String(sheetId).trim();
+  if (!key) return null;
   const sources = await listFormSources();
-  return sources.find((s) => s.smartsheetId === num) ?? null;
+  return sources.find((s) => String(s.smartsheetId) === key) ?? null;
 }
 
 async function getActiveSource(): Promise<SourceConfig | null> {
@@ -370,19 +379,21 @@ export async function selectFormBySourceId(sourceId: string): Promise<boolean> {
 export async function registerForm(entry: FormEntry, makeActive = true): Promise<void> {
   await ensureFormsSourcesMigrated();
   const withDefaults = ensureFormEntryDefaults(entry);
-  const sheetId = Number(withDefaults.id);
-  if (!Number.isFinite(sheetId) || sheetId <= 0) {
+  const { parseResourceId } = await import("@/lib/local-sheets/ids");
+  const sheetId = parseResourceId(withDefaults.id);
+  // Local/offline sheets use UUID (or legacy negative ids); reject only empty/zero/invalid.
+  if (sheetId === undefined) {
     throw Object.assign(new Error("Invalid sheet id."), { status: 400 });
   }
 
   const sources = await listSourceConfigs();
   const usedIds = new Set(sources.map((s) => s.id));
-  let source = sources.find((s) => s.smartsheetId === sheetId) ?? null;
+  let source = sources.find((s) => String(s.smartsheetId) === String(sheetId)) ?? null;
 
   let slug = withDefaults.slug || slugFromFormName(withDefaults.name, withDefaults.id);
   const usedSlugs = new Set(
     sources
-      .filter((s) => s.smartsheetId !== sheetId && s.formSlug)
+      .filter((s) => String(s.smartsheetId) !== String(sheetId) && s.formSlug)
       .map((s) => s.formSlug as string),
   );
   if (usedSlugs.has(slug)) {

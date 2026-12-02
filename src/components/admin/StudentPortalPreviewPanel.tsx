@@ -93,6 +93,7 @@ export function StudentPortalPreviewPanel({ users }: { users: PlatformUserSummar
               }}
               placeholder="student@wsu.edu"
               className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm text-ink"
+              role="combobox"
               aria-autocomplete="list"
               aria-expanded={open && suggestions.length > 0}
               aria-controls="student-portal-email-suggestions"
