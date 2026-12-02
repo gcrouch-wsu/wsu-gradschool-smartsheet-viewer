@@ -1,0 +1,4 @@
+npm ci --dry-run --ignore-scripts
+npm run lint
+npm run typecheck
+npm test

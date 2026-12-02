@@ -15,7 +15,8 @@
     "migrate": "node scripts/migrate.mjs",
     "fuzz:public": "node scripts/fuzz-public.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "husky"
   },
   "dependencies": {
     "@oddbird/css-anchor-positioning": "^0.10.2",
@@ -54,6 +55,7 @@
     "@types/sanitize-html": "^2.16.1",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "husky": "^9.1.7",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^8.0.8",
