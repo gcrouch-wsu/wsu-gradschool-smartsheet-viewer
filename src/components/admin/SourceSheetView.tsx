@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   SheetGridView,
@@ -34,7 +34,6 @@ export function SourceSheetView({ sourceId, sheetId, sourceLabel }: SourceSheetV
   const [selectedRowId, setSelectedRowId] = useState<number | null>(null);
   const [resendBusyRowId, setResendBusyRowId] = useState<number | null>(null);
   const [workflowCount, setWorkflowCount] = useState(0);
-  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadSheet = useCallback(
     (silent = false) => {
@@ -82,12 +81,6 @@ export function SourceSheetView({ sourceId, sheetId, sourceLabel }: SourceSheetV
     setNotice("");
     loadSheet();
   }, [loadSheet, searchParams]);
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    };
-  }, []);
 
   async function handleResend(row: SheetGridRow, column: SheetGridColumn) {
     setResendBusyRowId(row.id);

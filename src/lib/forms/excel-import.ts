@@ -3,7 +3,6 @@
  */
 
 import type {
-  ExcelEditableType,
   ExcelImportColumn,
   ExcelImportOverride,
   ExcelImportPreview,

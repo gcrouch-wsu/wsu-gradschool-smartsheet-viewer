@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { navigateToLogout } from "@/lib/okta/navigate-logout";
 
 export type ProductToolbarVariant = "admin" | "forms";
 
@@ -79,7 +80,7 @@ export function ProductToolbar({
     setSigningOut(true);
     try {
       // Clears app cookies; Okta post-logout returns to site root (ITS-registered URI).
-      window.location.assign("/api/auth/okta/logout?next=/");
+      navigateToLogout("/");
     } catch {
       setSigningOut(false);
       if (variant === "admin" || isStaffSession) {

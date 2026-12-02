@@ -54,7 +54,10 @@ export function EdgeDrawer({
   const onCloseRef = useRef(onClose);
   const phase = useRef<Phase>("closed");
   const titleId = useId();
-  onCloseRef.current = onClose;
+
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const finishClose = useCallback(() => {
     if (phase.current === "closed") return;

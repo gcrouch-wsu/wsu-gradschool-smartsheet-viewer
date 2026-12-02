@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PdfPlacement } from "@/lib/forms/pdf-mapping-types";
 
@@ -51,9 +51,11 @@ export function PdfPlacementCanvas({
   const [announce, setAnnounce] = useState("");
   const [dragging, setDragging] = useState(false);
 
-  placementsRef.current = placements;
-  onChangeRef.current = onChange;
-  pageSizeRef.current = pageSize;
+  useLayoutEffect(() => {
+    placementsRef.current = placements;
+    onChangeRef.current = onChange;
+    pageSizeRef.current = pageSize;
+  }, [onChange, pageSize, placements]);
 
   function speak(text: string) {
     setAnnounce("");
@@ -76,7 +78,7 @@ export function PdfPlacementCanvas({
         const data = new Uint8Array(await response.arrayBuffer());
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+        const doc = await pdfjs.getDocument({ data }).promise;
         if (cancelled) {
           await doc.destroy();
           return;

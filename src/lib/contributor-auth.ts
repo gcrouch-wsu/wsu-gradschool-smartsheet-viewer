@@ -37,15 +37,6 @@ export interface ContributorSessionReadResult {
   message?: string;
 }
 
-interface ContributorUserDbRow {
-  id: string;
-  email: string;
-  password_hash: string;
-  password_salt: string;
-  created_at: string | Date;
-  updated_at: string | Date;
-}
-
 export interface ContributorUserRecord {
   id: string;
   email: string;
@@ -81,31 +72,12 @@ export function getContributorConfigurationError() {
   return null;
 }
 
-function encodePayload(payload: ContributorSessionPayload) {
-  return Buffer.from(JSON.stringify(payload)).toString("base64url");
-}
-
 function decodePayload(value: string) {
   return JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<ContributorSessionPayload>;
 }
 
 function signPayload(payload: string) {
   return createHmac("sha256", getContributorSessionSecret()).update(payload).digest("base64url");
-}
-
-function toIsoTimestamp(value: string | Date) {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function toContributorUserRecord(row: ContributorUserDbRow): ContributorUserRecord {
-  return {
-    id: row.id,
-    email: normalizeContributorEmail(row.email),
-    passwordHash: row.password_hash,
-    passwordSalt: row.password_salt,
-    createdAt: toIsoTimestamp(row.created_at),
-    updatedAt: toIsoTimestamp(row.updated_at),
-  };
 }
 
 async function ensureContributorAuthStorage() {

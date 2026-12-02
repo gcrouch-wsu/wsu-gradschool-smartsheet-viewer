@@ -27,6 +27,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored pdf.js worker. It is minified browser output, not project source.
+    "public/pdf.worker.min.mjs",
   ]),
 ]);
 
