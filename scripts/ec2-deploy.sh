@@ -12,7 +12,7 @@ SHA="${SHA:?Set SHA to the commit to deploy.}"
 
 cd "$APP_DIR"
 git fetch origin
-git checkout --detach "$SHA"
+git checkout -f --detach "$SHA"
 
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "Missing $ENV_FILE. Put DB_SECRET_ID and the other production settings there."
