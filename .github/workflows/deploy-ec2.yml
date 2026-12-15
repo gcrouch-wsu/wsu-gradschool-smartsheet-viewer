@@ -60,7 +60,7 @@ jobs:
               "set -euo pipefail",
               "cd \($dir)",
               "git fetch origin",
-              "git checkout --detach \($sha)",
+              "git checkout -f --detach \($sha)",
               "APP_DIR=\($dir) ENV_FILE=\($env) SERVICE=\($service) SHA=\($sha) bash scripts/ec2-deploy.sh"
             ]}' > ssm-params.json
 
