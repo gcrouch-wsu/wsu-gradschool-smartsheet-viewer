@@ -333,6 +333,7 @@ EC2 IAM Role          ──▶ AWS Secrets Manager ──▶ RDS username + pas
    - Once the ACM certificate shows **Issued**, go to **EC2 → Load Balancers → `wsu-gradschool-portal` → Listeners and rules**.
    - **Add listener:** Protocol **`HTTPS`**, Port **`443`**, Default action: Forward to **`tg-gradschoolportal`**, Security policy: default (`ELBSecurityPolicy-TLS13-1-2-...`), Default SSL/TLS certificate: select your **Issued** ACM certificate.
    - Go back and Edit the **`HTTP : 80`** listener → change Default action to **Redirect to URL** → **`HTTPS`** port **`443`** (status `301`).
+
 4. **Enable Okta OIDC (`Sign in with WSU`):**
    - **In AWS Secrets Manager (`APP_SECRET_ID`):** Open your app secret → **Retrieve secret value → Edit**, add these keys, and click **Save**:
      ```json
