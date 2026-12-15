@@ -29,4 +29,26 @@ process.stdout.write(`postgresql://${user}:${password}@${host}:${port}/${db}?ssl
 ')
 
 export DATABASE_URL
+
+if [[ -z "${APP_SECRET_ID:-}" ]]; then
+  echo "APP_SECRET_ID is not set. Set it to the app Secrets Manager secret name or ARN."
+  exit 1
+fi
+
+app_secret_json=$(aws secretsmanager get-secret-value \
+  --secret-id "$APP_SECRET_ID" \
+  --query SecretString \
+  --output text)
+
+while IFS= read -r -d '' key && IFS= read -r -d '' val; do
+  export "$key=$val"
+done < <(printf '%s' "$app_secret_json" | node -e '
+  const fs = require("fs");
+  const secret = JSON.parse(fs.readFileSync(0, "utf8"));
+  for (const [k, v] of Object.entries(secret)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || v === null || v === undefined) continue;
+    process.stdout.write(`${k}\0${String(v)}\0`);
+  }
+')
+
 exec "$@"
