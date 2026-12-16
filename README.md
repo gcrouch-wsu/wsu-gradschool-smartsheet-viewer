@@ -14,7 +14,7 @@ Staff manage data in Smartsheet as they always have - no changes to their workfl
 - **Schema Drift Protection**: Automatic checks block publishing if Smartsheet columns are renamed or removed.
 - **Universal Embed**: Standalone pages or iframe embeds for WordPress/CMS with automatic height reporting.
 - **Grouped Role Fields**: Sources can define reusable role groups from numbered Smartsheet columns and add them to views as a single `people_group` field under one shared header.
-- **Contributor Row Editing**: Smartsheet contacts (e.g., coordinators) can edit assigned rows on the public view (WSU email + password; row scope from contact columns; per-view editable fields and grouped role fields). Numbered-slot role groups are deterministic by structure; legacy multi-attribute delimited role groups stay read-only unless explicitly trusted at the source level. Requires Postgres and `CONTRIBUTOR_SESSION_SECRET` in production. **Table** layout uses a slide-out drawer; **other layouts** edit inline on the same card/list (card-faithful). **Administrators** signed in via the Admin app can edit **any** row on the same public view when editing is enabled (same allowed fields as contributors; no contact-column row restriction). Admin sessions use signed httpOnly cookies; set a dedicated `SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET` in production — see **Admin session cookies** below.
+- **Contributor Row Editing**: Smartsheet contacts (e.g., coordinators) can edit assigned rows on the public view (WSU email + password; row scope from contact columns; per-view editable fields and grouped role fields). Numbered-slot role groups are deterministic by structure; legacy multi-attribute delimited role groups stay read-only unless explicitly trusted at the source level. Requires Postgres and `CONTRIBUTOR_SESSION_SECRET` in production. **Table** layout uses a slide-out drawer; **other layouts** edit inline on the same card/list (card-faithful). **Administrators** signed in via the Admin app can edit **any** row on the same public view when editing is enabled (same allowed fields as contributors; no contact-column row restriction). Admin sessions use signed httpOnly cookies; set a dedicated `ADMIN_SESSION_SECRET` in production — see **Admin session cookies** below.
 - **Print / PDF Phase 1**: Public views include a print-friendly route that defaults to a landscape-friendly semantic table for browser print or save-as-PDF.
 - **Public accessibility**: Skip link, search **live regions**, landmark/nav labels, table **captions** / **scope**, **dialog** focus trap and return focus from **Edit**, **tab**/**tabpanel** patterns on public views.
 - **Header branding (admin)**: In **Setup** > **Page header & branding**, optional PNG/JPEG logo (at most 256KB, **alt text** required for save) plus optional **two text lines** beside the logo (organization + unit), with a vertical rule - stored in view config. Shown at the top of the public header when visible.
@@ -39,13 +39,13 @@ cp .env.example .env
 Edit `.env` with your Smartsheet and Admin credentials:
 
 - `SMARTSHEET_API_TOKEN`: Your Smartsheet API token.
-- `SMARTSHEETS_VIEW_ADMIN_USERNAME`: Initial admin username.
-- `SMARTSHEETS_VIEW_ADMIN_PASSWORD`: Initial admin password.
-- `SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET` (strongly recommended in production): Signs admin session cookies. If omitted, signing is derived from the bootstrap username and password — changing the password then invalidates all admin sessions. Prefer a long random secret independent of the password (see **Admin session cookies** below).
+- `ADMIN_USERNAME`: Initial admin username.
+- `ADMIN_PASSWORD`: Initial admin password.
+- `ADMIN_SESSION_SECRET` (strongly recommended in production): Signs admin session cookies. If omitted, signing is derived from the bootstrap username and password — changing the password then invalidates all admin sessions. Prefer a long random secret independent of the password (see **Admin session cookies** below).
 - `DATABASE_URL` (Optional locally, required for durable production): Connect to Postgres for admin users and config (sources/views). When set, sources and views are stored in Postgres instead of config files, enabling reliable create/edit/delete on Railway and other hosts with non-durable local filesystems.
 - `CONTRIBUTOR_SESSION_SECRET` (Required for contributor editing): Secret used to sign contributor session cookies.
-- `SMARTSHEETS_VIEW_PUBLIC_BASE_URL` (Optional): Explicit external origin used for `{{PUBLIC_URL}}` in custom headers. Recommended if the app sits behind an unusual proxy/load balancer or you do not want host/proto inferred from trusted proxy headers.
-- `OKTA_ISSUER`, `OKTA_CLIENT_ID`, `OKTA_CLIENT_SECRET` (Optional): When all three are set, admin, student, and contributor sign-in use **Sign in with WSU** (OIDC). Local ITS URIs: sign-in `http://localhost:8080/authorization-code/callback`, sign-out `http://localhost:8080`. Set `SMARTSHEETS_VIEW_PUBLIC_BASE_URL=http://localhost:8080` and run `npm run dev` (port 8080). Without Okta vars, local email/password login remains available.
+- `PUBLIC_BASE_URL` (Optional): Explicit external origin used for `{{PUBLIC_URL}}` in custom headers. Recommended if the app sits behind an unusual proxy/load balancer or you do not want host/proto inferred from trusted proxy headers.
+- `OKTA_ISSUER`, `OKTA_CLIENT_ID`, `OKTA_CLIENT_SECRET` (Optional): When all three are set, admin, student, and contributor sign-in use **Sign in with WSU** (OIDC). Local ITS URIs: sign-in `http://localhost:8080/authorization-code/callback`, sign-out `http://localhost:8080`. Set `PUBLIC_BASE_URL=http://localhost:8080` and run `npm run dev` (port 8080). Without Okta vars, local email/password login remains available.
 
 Postgres requirement:
 
@@ -111,14 +111,14 @@ Set these in the Railway service (and any preview/staging environment you use):
 | Variable | Purpose |
 |----------|---------|
 | `SMARTSHEET_API_TOKEN` | Smartsheet API access |
-| `SMARTSHEETS_VIEW_ADMIN_USERNAME` | Bootstrap admin username |
-| `SMARTSHEETS_VIEW_ADMIN_PASSWORD` | Bootstrap admin password |
-| `SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET` | Signs admin session cookies (strong secret; never empty). Rotation logs all admins out immediately; see **Admin session cookies** above |
+| `ADMIN_USERNAME` | Bootstrap admin username |
+| `ADMIN_PASSWORD` | Bootstrap admin password |
+| `ADMIN_SESSION_SECRET` | Signs admin session cookies (strong secret; never empty). Rotation logs all admins out immediately; see **Admin session cookies** above |
 | `DATABASE_URL` | Postgres for durable sources, views, admin users, contributors, and login rate-limit data |
 | `CONTRIBUTOR_SESSION_SECRET` | Signs contributor cookies (required if contributor editing is enabled) |
 | `SMARTSHEET_CONNECTIONS_JSON` | Optional multi-connection Smartsheet config |
 | `SMARTSHEET_API_BASE_URL` | Optional Smartsheet API base URL override. Use only Smartsheet’s official API bases, for example `https://api.smartsheet.com/2.0` (US) or `https://api.smartsheet.eu/2.0` (EU); other hosts are rejected. |
-| `SMARTSHEETS_VIEW_PUBLIC_BASE_URL` | Optional explicit external origin for `{{PUBLIC_URL}}` links in custom headers; useful behind unusual proxies or load balancers |
+| `PUBLIC_BASE_URL` | Optional explicit external origin for `{{PUBLIC_URL}}` links in custom headers; useful behind unusual proxies or load balancers |
 | `SMARTSHEETS_VIEW_TRUST_PROXY_HEADERS` | Optional override for login rate-limit IP detection and forwarded host/proto trust. Railway / Vercel proxy headers are trusted automatically; set to `true` or `false` explicitly on unusual proxy setups |
 | `ALLOWED_DOMAINS` | Default allowed email domains for forms (comma-separated; defaults to `wsu.edu`). Per-form overrides in Form Builder. |
 | `FORMS_TURNSTILE_SITE_KEY` / `FORMS_TURNSTILE_SECRET` | Optional Cloudflare Turnstile for public `/f/[slug]` submits. When secret is set, captcha is required. |
@@ -166,7 +166,7 @@ Sanitize server-side with **`sanitize-html`** only. Avoid adding **`jsdom`** to 
    - Set GitHub repository secrets `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION`, and `EC2_INSTANCE_ID`.
    - Pushes to `main` (and `feat/busola/refactor_workflow`) run `scripts/ec2-deploy.sh` on EC2 via SSM (`git fetch` → `npm ci --include=dev` → `npm run build` → `npm run migrate` → `systemctl restart gradschoolportal`).
 5. **Custom Domain, HTTPS & Okta (Go-Live):**
-   - Point your WSU subdomain to the ALB DNS name, attach an ACM certificate to an HTTPS `443` listener on the ALB, and add `SMARTSHEETS_VIEW_PUBLIC_BASE_URL` + `OKTA_*` to `/etc/gradschoolportal.env` before restarting `gradschoolportal`.
+   - Point your WSU subdomain to the ALB DNS name, attach an ACM certificate to an HTTPS `443` listener on the ALB, and add `PUBLIC_BASE_URL` + `OKTA_*` to `/etc/gradschoolportal.env` before restarting `gradschoolportal`.
 
 ### Production go-live (first launch)
 

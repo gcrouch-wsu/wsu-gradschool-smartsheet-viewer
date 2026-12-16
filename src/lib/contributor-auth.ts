@@ -63,10 +63,10 @@ export function getContributorConfigurationError() {
 
   if (
     !getContributorSessionSecret() &&
-    !process.env.SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET?.trim() &&
+    !process.env.ADMIN_SESSION_SECRET?.trim() &&
     !process.env.STUDENT_SESSION_SECRET?.trim()
   ) {
-    return `${CONTRIBUTOR_SESSION_SECRET_ENV_VAR} or SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET is required for contributor editing.`;
+    return `${CONTRIBUTOR_SESSION_SECRET_ENV_VAR} or ADMIN_SESSION_SECRET is required for contributor editing.`;
   }
 
   return null;
