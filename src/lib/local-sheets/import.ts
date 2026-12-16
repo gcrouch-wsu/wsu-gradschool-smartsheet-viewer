@@ -12,6 +12,7 @@ import {
   upsertImportedSheet,
 } from "@/lib/local-sheets/store";
 import { sheetsDbEnabled } from "@/lib/local-sheets/db";
+import type { ImportRowConflict } from "@/lib/local-sheets/conflicts";
 import type { SheetCellJson } from "@/lib/local-sheets/types";
 
 /** `registered` = only Sources already in this app; `all` = full Smartsheet catalog. */
@@ -27,6 +28,7 @@ export type ImportSummary = {
   automationsSkipped: number;
   attachmentsAdded: number;
   discussionsAdded: number;
+  conflicts: ImportRowConflict[];
   errors: string[];
 };
 
@@ -133,6 +135,7 @@ async function importOneSheet(sheetId: number, nameHint?: string): Promise<{
   automationsSkipped: number;
   attachmentsAdded: number;
   discussionsAdded: number;
+  conflicts: ImportRowConflict[];
 }> {
   // Bypass local store: fetch live from Smartsheet by calling the raw API path via getSheet
   // only when the sheet is not yet considered "local-only". Import always uses live API.
@@ -183,6 +186,7 @@ async function importOneSheet(sheetId: number, nameHint?: string): Promise<{
     automationsSkipped,
     attachmentsAdded: extras.attachmentsAdded,
     discussionsAdded: extras.discussionsAdded,
+    conflicts: sheetResult.conflicts,
   };
 }
 
@@ -220,6 +224,7 @@ async function fetchLiveReport(reportId: number): Promise<Record<string, unknown
 async function importOneReport(reportId: number, nameHint?: string): Promise<{
   rowsAdded: number;
   rowsSkipped: number;
+  conflicts: ImportRowConflict[];
 }> {
   const report = await fetchLiveReport(reportId);
   const rows = ((report.rows as Array<Record<string, unknown>>) ?? []).map((row) => ({
@@ -276,6 +281,7 @@ export async function importSmartsheetData(scope: ImportScope = "registered"): P
     automationsSkipped: 0,
     attachmentsAdded: 0,
     discussionsAdded: 0,
+    conflicts: [],
     errors: [],
   };
 
@@ -301,6 +307,7 @@ export async function importSmartsheetData(scope: ImportScope = "registered"): P
       summary.automationsSkipped += result.automationsSkipped;
       summary.attachmentsAdded += result.attachmentsAdded;
       summary.discussionsAdded += result.discussionsAdded;
+      summary.conflicts.push(...result.conflicts);
     } catch (error) {
       summary.errors.push(
         `Sheet ${item.name} (${item.id}): ${error instanceof Error ? error.message : String(error)}`,
@@ -318,6 +325,7 @@ export async function importSmartsheetData(scope: ImportScope = "registered"): P
       summary.reportsProcessed += 1;
       summary.rowsAdded += result.rowsAdded;
       summary.rowsSkipped += result.rowsSkipped;
+      summary.conflicts.push(...result.conflicts);
     } catch (error) {
       summary.errors.push(
         `Report ${item.name} (${item.id}): ${error instanceof Error ? error.message : String(error)}`,
