@@ -10,6 +10,14 @@ import {
   type ResourceId,
 } from "@/lib/local-sheets/ids";
 import type { RowOrigin, SheetCellJson, SheetColumnJson, SheetRowJson } from "@/lib/local-sheets/types";
+import {
+  columnTitleMap,
+  diffRowCells,
+  mergeAcceptedCells,
+  pickRowLabel,
+  type ImportConflictResolution,
+  type ImportRowConflict,
+} from "@/lib/local-sheets/conflicts";
 import { isWorkflowWrite } from "@/lib/workflows/write-context";
 
 async function assertUniqueSheetName(name: string, exceptSheetId?: ResourceId): Promise<void> {
@@ -221,7 +229,7 @@ export async function upsertImportedSheet(input: {
     modifiedAt?: string | null;
     cells?: SheetCellJson[];
   }>;
-}): Promise<{ rowsAdded: number; rowsSkipped: number }> {
+}): Promise<{ rowsAdded: number; rowsSkipped: number; conflicts: ImportRowConflict[] }> {
   const sheetKey = normalizeResourceId(input.sheetId);
   const sheetName = await uniqueImportedSheetName(input.name, input.sheetId);
   await querySheetsDb(
@@ -235,24 +243,53 @@ export async function upsertImportedSheet(input: {
     [sheetKey, sheetName, JSON.stringify(input.columns), input.rows.length],
   );
 
+  const existingResult = await querySheetsDb<{ row_id: string; cells: SheetCellJson[] }>(
+    `SELECT row_id, cells FROM rows WHERE sheet_id = $1`,
+    [sheetKey],
+  );
+  const existingByRowId = new Map<string, SheetCellJson[]>();
+  for (const existingRow of existingResult.rows) {
+    existingByRowId.set(existingRow.row_id, Array.isArray(existingRow.cells) ? existingRow.cells : []);
+  }
+  const colTitles = columnTitleMap(input.columns);
+
   let rowsAdded = 0;
   let rowsSkipped = 0;
+  const conflicts: ImportRowConflict[] = [];
   for (const row of input.rows) {
+    const rowKey = normalizeResourceId(row.id);
+    const incomingCells = row.cells ?? [];
     const { rowCount } = await querySheetsDb(
       `INSERT INTO rows (sheet_id, row_id, row_number, cells, origin, created_at, modified_at, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, 'import', $5, $6, now())
        ON CONFLICT (sheet_id, row_id) DO NOTHING`,
       [
         sheetKey,
-        normalizeResourceId(row.id),
+        rowKey,
         row.rowNumber ?? null,
-        JSON.stringify(row.cells ?? []),
+        JSON.stringify(incomingCells),
         row.createdAt ?? null,
         row.modifiedAt ?? null,
       ],
     );
-    if (rowCount > 0) rowsAdded += 1;
-    else rowsSkipped += 1;
+    if (rowCount > 0) {
+      rowsAdded += 1;
+    } else {
+      rowsSkipped += 1;
+      const localCells = existingByRowId.get(rowKey) ?? [];
+      const changes = diffRowCells(colTitles, localCells, incomingCells);
+      if (changes.length > 0) {
+        conflicts.push({
+          kind: "sheet",
+          resourceId: sheetKey,
+          resourceName: sheetName,
+          rowId: rowKey,
+          rowNumber: row.rowNumber ?? null,
+          rowLabel: pickRowLabel(incomingCells, row.rowNumber ?? null, rowKey),
+          changes,
+        });
+      }
+    }
   }
 
   await querySheetsDb(
@@ -261,7 +298,7 @@ export async function upsertImportedSheet(input: {
     [sheetKey],
   );
 
-  return { rowsAdded, rowsSkipped };
+  return { rowsAdded, rowsSkipped, conflicts };
 }
 
 export async function upsertImportedReport(input: {
@@ -269,7 +306,8 @@ export async function upsertImportedReport(input: {
   name: string;
   columns: unknown[];
   rows: Array<{ id: number; sheetId?: number | null; cells?: SheetCellJson[] }>;
-}): Promise<{ rowsAdded: number; rowsSkipped: number }> {
+}): Promise<{ rowsAdded: number; rowsSkipped: number; conflicts: ImportRowConflict[] }> {
+  const reportKey = normalizeResourceId(input.reportId);
   await querySheetsDb(
     `INSERT INTO reports (report_id, name, columns, imported_at, updated_at)
      VALUES ($1, $2, $3::jsonb, now(), now())
@@ -277,22 +315,82 @@ export async function upsertImportedReport(input: {
        name = EXCLUDED.name,
        columns = EXCLUDED.columns,
        updated_at = now()`,
-    [input.reportId, input.name, JSON.stringify(input.columns)],
+    [reportKey, input.name, JSON.stringify(input.columns)],
   );
+
+  const existingResult = await querySheetsDb<{ row_id: string; cells: SheetCellJson[] }>(
+    `SELECT row_id, cells FROM report_rows WHERE report_id = $1`,
+    [reportKey],
+  );
+  const existingByRowId = new Map<string, SheetCellJson[]>();
+  for (const existingRow of existingResult.rows) {
+    existingByRowId.set(existingRow.row_id, Array.isArray(existingRow.cells) ? existingRow.cells : []);
+  }
+  const colTitles = columnTitleMap(input.columns);
 
   let rowsAdded = 0;
   let rowsSkipped = 0;
+  const conflicts: ImportRowConflict[] = [];
   for (const row of input.rows) {
+    const rowKey = normalizeResourceId(row.id);
+    const incomingCells = row.cells ?? [];
     const { rowCount } = await querySheetsDb(
       `INSERT INTO report_rows (report_id, row_id, sheet_id, cells, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, now())
        ON CONFLICT (report_id, row_id) DO NOTHING`,
-      [input.reportId, row.id, row.sheetId ?? null, JSON.stringify(row.cells ?? [])],
+      [reportKey, rowKey, row.sheetId ?? null, JSON.stringify(incomingCells)],
     );
-    if (rowCount > 0) rowsAdded += 1;
-    else rowsSkipped += 1;
+    if (rowCount > 0) {
+      rowsAdded += 1;
+    } else {
+      rowsSkipped += 1;
+      const localCells = existingByRowId.get(rowKey) ?? [];
+      const changes = diffRowCells(colTitles, localCells, incomingCells);
+      if (changes.length > 0) {
+        conflicts.push({
+          kind: "report",
+          resourceId: reportKey,
+          resourceName: input.name,
+          rowId: rowKey,
+          rowNumber: null,
+          rowLabel: pickRowLabel(incomingCells, null, rowKey),
+          changes,
+        });
+      }
+    }
   }
-  return { rowsAdded, rowsSkipped };
+  return { rowsAdded, rowsSkipped, conflicts };
+}
+
+export async function applyImportConflictResolutions(
+  resolutions: ImportConflictResolution[],
+): Promise<{ rowsUpdated: number; cellsUpdated: number }> {
+  let rowsUpdated = 0;
+  let cellsUpdated = 0;
+
+  for (const item of resolutions) {
+    if (!item.acceptedCells.length) continue;
+    const isReport = item.kind === "report";
+    const table = isReport ? "report_rows" : "rows";
+    const idCol = isReport ? "report_id" : "sheet_id";
+
+    const { rows } = await querySheetsDb<{ cells: SheetCellJson[] }>(
+      `SELECT cells FROM ${table} WHERE ${idCol} = $1 AND row_id = $2 LIMIT 1`,
+      [item.resourceId, item.rowId],
+    );
+    const existing = rows[0];
+    if (!existing) continue;
+
+    const merged = mergeAcceptedCells(Array.isArray(existing.cells) ? existing.cells : [], item.acceptedCells);
+    await querySheetsDb(
+      `UPDATE ${table} SET cells = $1::jsonb, updated_at = now() WHERE ${idCol} = $2 AND row_id = $3`,
+      [JSON.stringify(merged), item.resourceId, item.rowId],
+    );
+    rowsUpdated += 1;
+    cellsUpdated += item.acceptedCells.length;
+  }
+
+  return { rowsUpdated, cellsUpdated };
 }
 
 export async function upsertImportedAutomations(
