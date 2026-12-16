@@ -14,6 +14,7 @@ import {
   resolveOktaRedirectUri,
 } from "@/lib/okta/oidc";
 import { createOktaStateCookieValue, getOktaStateCookieSettings } from "@/lib/okta/state";
+import { getPublicOrigin } from "@/lib/request-ip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,13 +25,14 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
+  const publicBase = getPublicOrigin(request.headers) ?? url.origin;
   const intent = parseOktaIntent(url.searchParams.get("intent"));
   const nextPath = normalizeOktaNextPath(url.searchParams.get("next"), intent);
   const slug = url.searchParams.get("slug")?.trim() || undefined;
   const viewId = url.searchParams.get("view")?.trim() || undefined;
 
   if (intent === "contributor" && !slug) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/", publicBase));
   }
 
   try {
@@ -74,7 +76,7 @@ export async function GET(request: Request) {
         : intent === "contributor" && slug
           ? `/view/${encodeURIComponent(slug)}/contributor/login`
           : `/admin/sign-in?next=${encodeURIComponent(nextPath)}`;
-    const dest = new URL(fallback, request.url);
+    const dest = new URL(fallback, publicBase);
     dest.searchParams.set("error", message);
     return NextResponse.redirect(dest);
   }

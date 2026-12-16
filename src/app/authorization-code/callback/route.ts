@@ -17,6 +17,7 @@ import {
   verifyIdToken,
 } from "@/lib/okta/oidc";
 import { getOktaStateCookieSettings, readOktaStateCookieValue } from "@/lib/okta/state";
+import { getPublicOrigin } from "@/lib/request-ip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,9 +36,10 @@ function clearStateCookie(response: NextResponse) {
  */
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
+  const publicBase = getPublicOrigin(request.headers) ?? requestUrl.origin;
 
   if (!isOktaConfigured()) {
-    return NextResponse.redirect(new URL("/admin/sign-in?error=Okta%20is%20not%20configured.", request.url));
+    return NextResponse.redirect(new URL("/admin/sign-in?error=Okta%20is%20not%20configured.", publicBase));
   }
 
   const code = requestUrl.searchParams.get("code");
@@ -51,7 +53,7 @@ export async function GET(request: Request) {
   if (oauthError) {
     const intent = stored?.intent ?? "admin";
     const nextPath = normalizeOktaNextPath(stored?.next, intent);
-    const dest = new URL(signInErrorRedirectPath(intent, nextPath), request.url);
+    const dest = new URL(signInErrorRedirectPath(intent, nextPath), publicBase);
     dest.searchParams.set("error", oauthDescription || oauthError);
     const response = NextResponse.redirect(dest);
     clearStateCookie(response);
@@ -60,7 +62,7 @@ export async function GET(request: Request) {
 
   if (!code || !state || !stored || stored.state !== state) {
     const response = NextResponse.redirect(
-      new URL("/admin/sign-in?error=Invalid%20or%20expired%20sign-in%20request.", request.url),
+      new URL("/admin/sign-in?error=Invalid%20or%20expired%20sign-in%20request.", publicBase),
     );
     clearStateCookie(response);
     return response;
@@ -94,14 +96,14 @@ export async function GET(request: Request) {
     });
 
     if (!issued.ok) {
-      const dest = new URL(signInErrorRedirectPath(stored.intent, stored.next), request.url);
+      const dest = new URL(signInErrorRedirectPath(stored.intent, stored.next), publicBase);
       dest.searchParams.set("error", issued.message);
       const response = NextResponse.redirect(dest);
       clearStateCookie(response);
       return response;
     }
 
-    const response = NextResponse.redirect(new URL(issued.redirectTo, request.url));
+    const response = NextResponse.redirect(new URL(issued.redirectTo, publicBase));
     issued.applyCookies(response);
     response.cookies.set({
       ...getOktaIdTokenCookieSettings(),
@@ -112,7 +114,7 @@ export async function GET(request: Request) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Okta sign-in failed.";
-    const dest = new URL(signInErrorRedirectPath(stored.intent, stored.next), request.url);
+    const dest = new URL(signInErrorRedirectPath(stored.intent, stored.next), publicBase);
     dest.searchParams.set("error", message);
     const response = NextResponse.redirect(dest);
     clearStateCookie(response);
