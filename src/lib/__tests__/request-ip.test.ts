@@ -71,7 +71,7 @@ describe("contributorPasswordResetRateLimitKey", () => {
 
 describe("getPublicOrigin", () => {
   it("prefers an explicit public base URL over request headers", () => {
-    vi.stubEnv("SMARTSHEETS_VIEW_PUBLIC_BASE_URL", "https://catalog.example.edu/base/path");
+    vi.stubEnv("PUBLIC_BASE_URL", "https://catalog.example.edu/base/path");
 
     const h = new Headers();
     h.set("x-forwarded-host", "ignored.example.edu");

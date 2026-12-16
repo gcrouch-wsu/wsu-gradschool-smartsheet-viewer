@@ -68,9 +68,9 @@ export function getStudentConfigurationError() {
   }
   if (
     !getStudentSessionSecret() &&
-    !process.env.SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET?.trim()
+    !process.env.ADMIN_SESSION_SECRET?.trim()
   ) {
-    return `${STUDENT_SESSION_SECRET_ENV_VAR}, ${CONTRIBUTOR_SESSION_SECRET_ENV_VAR}, or SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET is required for student sign-in.`;
+    return `${STUDENT_SESSION_SECRET_ENV_VAR}, ${CONTRIBUTOR_SESSION_SECRET_ENV_VAR}, or ADMIN_SESSION_SECRET is required for student sign-in.`;
   }
   return null;
 }

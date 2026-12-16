@@ -1,5 +1,5 @@
 const TRUST_PROXY_HEADERS_ENV_VAR = "SMARTSHEETS_VIEW_TRUST_PROXY_HEADERS";
-const PUBLIC_BASE_URL_ENV_VAR = "SMARTSHEETS_VIEW_PUBLIC_BASE_URL";
+const PUBLIC_BASE_URL_ENV_VAR = "PUBLIC_BASE_URL";
 
 function parseBooleanEnv(value: string | undefined): boolean | null {
   if (!value) {

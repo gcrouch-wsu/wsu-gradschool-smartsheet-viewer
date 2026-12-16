@@ -407,7 +407,7 @@ export async function createPlatformResetToken(userId: string): Promise<string> 
   const nonce = randomBytes(24).toString("hex");
   await queryConfigDb(`UPDATE users SET reset_nonce = $1, updated_at = now() WHERE id = $2`, [nonce, userId]);
   const payload = Buffer.from(JSON.stringify({ userId, email: user.email, nonce })).toString("base64url");
-  const secret = process.env.SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET?.trim()
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim()
     || process.env.CONTRIBUTOR_SESSION_SECRET?.trim()
     || "platform-reset";
   const sig = createHmac("sha256", secret).update(payload).digest("base64url");
@@ -423,7 +423,7 @@ export async function consumePlatformResetToken(
   if (!payloadPart || !sig) {
     return { ok: false, message: "Invalid or expired reset link." };
   }
-  const secret = process.env.SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET?.trim()
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim()
     || process.env.CONTRIBUTOR_SESSION_SECRET?.trim()
     || "platform-reset";
   const expected = createHmac("sha256", secret).update(payloadPart).digest("base64url");

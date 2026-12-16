@@ -115,7 +115,7 @@ export function AdminGuideTabs() {
             <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--wsu-muted)]">Admin session cookies</h3>
             <p className="mt-4 text-sm leading-relaxed text-[color:var(--wsu-muted)] sm:text-base">
               Admin sign-in uses stateless, signed httpOnly cookies. Set a dedicated{" "}
-              <code className="rounded bg-[color:var(--wsu-stone)]/40 px-1 py-0.5 text-xs">SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET</code> in production.
+              <code className="rounded bg-[color:var(--wsu-stone)]/40 px-1 py-0.5 text-xs">ADMIN_SESSION_SECRET</code> in production.
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[color:var(--wsu-muted)] sm:text-base">
               <li>

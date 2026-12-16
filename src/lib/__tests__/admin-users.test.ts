@@ -261,8 +261,8 @@ beforeEach(async () => {
   delete (globalThis as { __smartsheetsViewAdminPool?: unknown }).__smartsheetsViewAdminPool;
   delete (globalThis as { __smartsheetsViewConfigPool?: unknown }).__smartsheetsViewConfigPool;
   vi.resetModules();
-  vi.stubEnv("SMARTSHEETS_VIEW_ADMIN_USERNAME", "owner");
-  vi.stubEnv("SMARTSHEETS_VIEW_ADMIN_PASSWORD", "Owner!234");
+  vi.stubEnv("ADMIN_USERNAME", "owner");
+  vi.stubEnv("ADMIN_PASSWORD", "Owner!234");
   vi.stubEnv("DATABASE_URL", "");
 });
 
@@ -398,7 +398,7 @@ describe("managed admin users", () => {
   });
 
   it("invalidates bootstrap session when password changes even with an explicit session secret", async () => {
-    vi.stubEnv("SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET", "session-secret");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "session-secret");
     const users = await import("@/lib/admin-users");
     const auth = await import("@/lib/admin-auth");
 
@@ -419,7 +419,7 @@ describe("managed admin users", () => {
       principal: expect.objectContaining({ username: "owner" }),
     });
 
-    vi.stubEnv("SMARTSHEETS_VIEW_ADMIN_PASSWORD", "Owner!999");
+    vi.stubEnv("ADMIN_PASSWORD", "Owner!999");
     vi.resetModules();
     const usersAfter = await import("@/lib/admin-users");
 

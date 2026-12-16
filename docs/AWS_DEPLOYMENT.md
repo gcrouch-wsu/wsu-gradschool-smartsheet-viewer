@@ -189,9 +189,9 @@ EC2 IAM Role          ──▶ AWS Secrets Manager ──▶ RDS username + pas
      ```json
      {
        "SMARTSHEET_API_TOKEN": "<SMARTSHEET_TOKEN>",
-       "SMARTSHEETS_VIEW_ADMIN_USERNAME": "<ADMIN_USER>",
-       "SMARTSHEETS_VIEW_ADMIN_PASSWORD": "<ADMIN_PASSWORD>",
-       "SMARTSHEETS_VIEW_ADMIN_SESSION_SECRET": "<64_HEX_CHARS>",
+       "ADMIN_USERNAME": "<ADMIN_USER>",
+       "ADMIN_PASSWORD": "<ADMIN_PASSWORD>",
+       "ADMIN_SESSION_SECRET": "<64_HEX_CHARS>",
        "CONTRIBUTOR_SESSION_SECRET": "<64_HEX_CHARS>",
        "SMTP_HOST": "email-smtp.us-west-2.amazonaws.com",
        "SMTP_PORT": "587",
@@ -342,10 +342,10 @@ EC2 IAM Role          ──▶ AWS Secrets Manager ──▶ RDS username + pas
      "OKTA_CLIENT_SECRET": "<production-client-secret>"
      ```
      *(Okta app registration URIs: Sign-in redirect `https://gradschoolportal.wsu.edu/authorization-code/callback`, Sign-out redirect `https://gradschoolportal.wsu.edu`, Scopes `openid`, `profile`, `email`.)*
-   - **On EC2 (`/etc/gradschoolportal.env`):** Ensure `SMARTSHEETS_VIEW_PUBLIC_BASE_URL` is set (no trailing slash), then restart:
+   - **On EC2 (`/etc/gradschoolportal.env`):** Ensure `PUBLIC_BASE_URL` is set (no trailing slash), then restart:
      ```bash
-     sudo grep -q '^SMARTSHEETS_VIEW_PUBLIC_BASE_URL=' /etc/gradschoolportal.env \
-       || echo "SMARTSHEETS_VIEW_PUBLIC_BASE_URL=https://gradschoolportal.wsu.edu" | sudo tee -a /etc/gradschoolportal.env
+     sudo grep -q '^PUBLIC_BASE_URL=' /etc/gradschoolportal.env \
+       || echo "PUBLIC_BASE_URL=https://gradschoolportal.wsu.edu" | sudo tee -a /etc/gradschoolportal.env
      sudo systemctl restart gradschoolportal
      ```
 
