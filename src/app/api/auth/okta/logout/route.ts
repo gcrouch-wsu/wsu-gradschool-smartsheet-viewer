@@ -30,12 +30,13 @@ function safeLocalNextPath(value: string | null): string {
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const publicBase = getPublicOrigin(request.headers) ?? url.origin;
   const localNext = safeLocalNextPath(url.searchParams.get("next"));
   const cookieStore = await cookies();
   const idToken = cookieStore.get(OKTA_ID_TOKEN_COOKIE)?.value ?? null;
 
   if (!isOktaConfigured()) {
-    const response = NextResponse.redirect(new URL(localNext, request.url));
+    const response = NextResponse.redirect(new URL(localNext, publicBase));
     clearAllAppSessionCookies(response);
     return response;
   }
@@ -43,15 +44,14 @@ export async function GET(request: Request) {
   try {
     const config = getOktaConfig();
     if (!config) {
-      const response = NextResponse.redirect(new URL(localNext, request.url));
+      const response = NextResponse.redirect(new URL(localNext, publicBase));
       clearAllAppSessionCookies(response);
       return response;
     }
 
     const discovery = await fetchOidcDiscovery(config.issuer);
-    const origin = getPublicOrigin(request.headers) ?? new URL(request.url).origin;
     // ITS registered the bare origin (no path). Avoid a trailing slash mismatch.
-    const postLogoutRedirectUri = origin.replace(/\/+$/, "");
+    const postLogoutRedirectUri = publicBase.replace(/\/+$/, "");
     const oktaLogout = buildOktaLogoutUrl({
       discovery,
       config,
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
     });
 
     if (!oktaLogout) {
-      const response = NextResponse.redirect(new URL(OKTA_POST_LOGOUT_PATH, request.url));
+      const response = NextResponse.redirect(new URL(OKTA_POST_LOGOUT_PATH, publicBase));
       clearAllAppSessionCookies(response);
       return response;
     }
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     clearAllAppSessionCookies(oktaResponse);
     return oktaResponse;
   } catch {
-    const response = NextResponse.redirect(new URL(OKTA_POST_LOGOUT_PATH, request.url));
+    const response = NextResponse.redirect(new URL(OKTA_POST_LOGOUT_PATH, publicBase));
     clearAllAppSessionCookies(response);
     return response;
   }
