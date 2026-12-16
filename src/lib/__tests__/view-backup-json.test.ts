@@ -91,4 +91,22 @@ describe("parseViewConfigFromBackupJson", () => {
     });
     expect(r.ok).toBe(false);
   });
+
+  it("extracts sourceRoleGroups when included in export", () => {
+    const roleGroup = {
+      id: "grad-coord",
+      label: "Graduate Coordinator",
+      mode: "numbered_slots" as const,
+      slots: [],
+    };
+    const r = parseViewConfigFromBackupJson({
+      viewConfig: bareView,
+      sourceRoleGroups: [roleGroup],
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.sourceRoleGroups).toHaveLength(1);
+      expect(r.sourceRoleGroups?.[0]?.id).toBe("grad-coord");
+    }
+  });
 });

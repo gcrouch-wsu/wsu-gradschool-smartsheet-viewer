@@ -1,4 +1,4 @@
-import type { ViewConfig } from "@/lib/config/types";
+import type { SourceRoleGroupConfig, ViewConfig } from "@/lib/config/types";
 
 function backupObjectLooksLikeViewConfig(candidate: unknown): candidate is Record<string, unknown> {
   if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
@@ -18,7 +18,7 @@ function backupObjectLooksLikeViewConfig(candidate: unknown): candidate is Recor
 /** Accepts full admin export (`viewConfig`), bundle (`viewConfigs`), GET view payload (`view`), or a raw `ViewConfig` object. */
 export function parseViewConfigFromBackupJson(
   raw: unknown,
-): { ok: true; config: ViewConfig } | { ok: false; error: string } {
+): { ok: true; config: ViewConfig; sourceRoleGroups?: SourceRoleGroupConfig[] } | { ok: false; error: string } {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, error: "File must contain a JSON object (not an array)." };
   }
@@ -63,5 +63,19 @@ export function parseViewConfigFromBackupJson(
         "Could not find a restorable view. Use a full “Export JSON” backup (includes viewConfig), a GET /api/admin/views/{id} response, or a single view object with id, sourceId, layout, and fields.",
     };
   }
-  return { ok: true, config: candidate as unknown as ViewConfig };
+  const sourceRoleGroups = Array.isArray(root.sourceRoleGroups)
+    ? (root.sourceRoleGroups.filter(
+        (g): g is SourceRoleGroupConfig =>
+          Boolean(g) &&
+          typeof g === "object" &&
+          !Array.isArray(g) &&
+          typeof (g as { id?: unknown }).id === "string" &&
+          typeof (g as { label?: unknown }).label === "string",
+      ) as SourceRoleGroupConfig[])
+    : [];
+  return {
+    ok: true,
+    config: candidate as unknown as ViewConfig,
+    ...(sourceRoleGroups.length > 0 ? { sourceRoleGroups } : {}),
+  };
 }

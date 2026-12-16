@@ -439,9 +439,30 @@ export function ViewBuilder({
         return;
       }
 
+      let sourcesForValidation = sources;
+      const targetSource = sources.find((s) => s.id === parsedConfig.config.sourceId);
+      if (targetSource && parsedConfig.sourceRoleGroups?.length) {
+        const existingGroupIds = new Set((targetSource.roleGroups ?? []).map((g) => g.id));
+        const missingGroups = parsedConfig.sourceRoleGroups.filter((g) => !existingGroupIds.has(g.id));
+        if (missingGroups.length > 0) {
+          const mergedGroups = [...(targetSource.roleGroups ?? []), ...missingGroups];
+          const sourceRes = await fetch(`/api/admin/sources/${encodeURIComponent(targetSource.id)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...targetSource, roleGroups: mergedGroups }),
+          });
+          if (sourceRes.ok) {
+            const sourceBody = (await sourceRes.json().catch(() => ({}))) as { source?: SourceConfig };
+            const updatedSource = sourceBody.source ?? { ...targetSource, roleGroups: mergedGroups };
+            sourcesForValidation = sources.map((s) => (s.id === updatedSource.id ? updatedSource : s));
+            router.refresh();
+          }
+        }
+      }
+
       const validated = validateViewConfig(parsedConfig.config, {
-        knownSourceIds: sources.map((s) => s.id),
-        sources,
+        knownSourceIds: sourcesForValidation.map((s) => s.id),
+        sources: sourcesForValidation,
       });
       if (!validated.success || !validated.data) {
         const msg = validated.errors[0] ?? "Imported JSON failed validation.";

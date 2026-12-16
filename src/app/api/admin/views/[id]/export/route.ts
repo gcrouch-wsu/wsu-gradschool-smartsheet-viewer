@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApiAccess } from "@/lib/admin-api";
 import { buildSlimViewExportPayload } from "@/lib/export-slim";
+import { getSourceConfigById } from "@/lib/config/store";
 import { loadAdminViewPreview } from "@/lib/public-view";
 
 export async function GET(
@@ -21,7 +22,13 @@ export async function GET(
 
   const url = new URL(request.url);
   const slim = url.searchParams.get("format") === "slim";
-  const body = slim ? buildSlimViewExportPayload(preview) : preview;
+  const source = !slim ? await getSourceConfigById(preview.viewConfig.sourceId) : null;
+  const body = slim
+    ? buildSlimViewExportPayload(preview)
+    : {
+        ...preview,
+        ...(source?.roleGroups?.length ? { sourceRoleGroups: source.roleGroups } : {}),
+      };
   const filename = slim ? `${id}-export-slim.json` : `${id}-export.json`;
 
   return new NextResponse(`${JSON.stringify(body, null, 2)}\n`, {
