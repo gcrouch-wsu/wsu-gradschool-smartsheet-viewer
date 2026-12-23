@@ -25,7 +25,6 @@ import {
   loadContributorViewContext,
 } from "@/lib/contributor-view";
 import { ensureBootstrapped } from "@/lib/forms/init";
-import { isStudentEligibleAnywhere } from "@/lib/forms/student-access";
 import {
   STUDENT_SESSION_COOKIE_NAME,
   createStudentSessionToken,
@@ -154,14 +153,6 @@ export async function issueSessionFromOktaIdentity(input: {
     }
 
     await ensureBootstrapped();
-    const eligible = await isStudentEligibleAnywhere(email);
-    if (!eligible) {
-      return {
-        ok: false,
-        message: "We could not verify this email as a Student Email on an available sheet.",
-        redirectTo: "/student",
-      };
-    }
 
     const user = await ensurePlatformUserWithRole(email, "student", input.displayName);
     await addUserRole(user.id, "student");

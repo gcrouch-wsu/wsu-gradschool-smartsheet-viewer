@@ -147,8 +147,8 @@ export function StudentSheetTable({
             empty={
               <EmptyState
                 icon={<span className="text-sm font-semibold">S</span>}
-                title="No submission sheets found"
-                description="There are no available sheets where your Student Email appears."
+                title="No records found"
+                description="You currently do not have any records linked to your WSU email."
                 variant="panel"
               />
             }
