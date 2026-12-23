@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { HeaderIconLink, HeaderLogoutLink, HeaderSignedInIdentity } from "@/components/auth/HeaderLogoutLink";
 import { AppBrandHeader } from "@/components/layout/AppBrandHeader";
-import { AdminIcon, GuideBookIcon, StudentPortalIcon } from "@/components/layout/HeaderIcons";
+import { AdminIcon, StudentPortalIcon } from "@/components/layout/HeaderIcons";
 import { DatabaseUnavailable } from "@/components/DatabaseUnavailable";
 import type { PublicPageSummary } from "@/lib/config/types";
 import { isDatabaseUnavailableError } from "@/lib/database-unavailable";
@@ -44,7 +44,7 @@ export default async function HomePage() {
     null;
 
   return (
-    <div className="bg-canvas min-h-screen">
+    <div className="bg-canvas flex min-h-screen flex-col">
       <a
         href="#main-content"
         className={[
@@ -68,21 +68,15 @@ export default async function HomePage() {
                 detail="Contributor"
               />
             ) : null}
-            <HeaderIconLink href="/student" label="Student portal">
+            <HeaderIconLink href="/student" label="Student portal" labeled={false}>
               <StudentPortalIcon />
             </HeaderIconLink>
-            <HeaderIconLink href="/instructions/admin" label="Admin guide">
-              <GuideBookIcon />
-            </HeaderIconLink>
-            <HeaderIconLink href="/admin" label="Admin">
-              <AdminIcon />
-            </HeaderIconLink>
-            {contributorSession ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" /> : null}
+            {contributorSession ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" labeled={false} /> : null}
           </>
         }
       />
 
-      <main id="main-content" tabIndex={-1} className="px-4 py-6 sm:px-7 sm:py-10 lg:px-8 lg:pb-16">
+      <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-7 sm:py-10 lg:px-8 lg:pb-16">
         <div className="mx-auto max-w-[1200px]">
           <div className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-[var(--shadow-md)]">
             <header className="border-b border-line px-5 py-6 sm:px-8 sm:py-7">
@@ -209,6 +203,19 @@ export default async function HomePage() {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-line bg-surface/80 px-4 py-5 sm:px-7 lg:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 text-xs text-sub">
+          <p>Washington State University · Graduate School</p>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 font-medium text-sub transition hover:text-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+          >
+            <AdminIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>Admin sign in</span>
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

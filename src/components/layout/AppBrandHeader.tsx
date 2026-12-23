@@ -2,6 +2,9 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { headerIconButtonClass } from "@/components/auth/HeaderLogoutLink";
+import { HomeIcon } from "@/components/layout/HeaderIcons";
 import { resolveFormsHeaderLogo } from "@/lib/header-logo";
 
 /** Shared content width for institutional logo bars (homepage, guides, auth, student portal, product shell). */
@@ -43,6 +46,8 @@ export type AppBrandHeaderProps = {
   actions?: ReactNode;
   /** Accessible name for the actions group when present. */
   actionsLabel?: string;
+  /** Show an explicit Home pill next to the logo when not on `/`. Defaults to true. */
+  showHomeLink?: boolean;
 };
 
 /** @deprecated Prefer AppBrandHeaderProps */
@@ -59,8 +64,11 @@ export function AppBrandHeader({
   maxWidthClassName = APP_BRAND_HEADER_MAX_WIDTH_CLASS,
   actions,
   actionsLabel = "Account",
+  showHomeLink = true,
 }: AppBrandHeaderProps) {
   const logo = resolveFormsHeaderLogo(logoDataUrl, logoAlt);
+  const pathname = usePathname();
+  const displayHomeLink = showHomeLink && pathname !== "/";
 
   return (
     <header
@@ -73,13 +81,12 @@ export function AppBrandHeader({
         .join(" ")}
     >
       <div
-        className={`mx-auto flex w-full items-center gap-3 px-4 py-3 sm:gap-4 sm:px-7 lg:px-8 ${maxWidthClassName} ${
-          actions ? "justify-between" : ""
-        }`}
+        className={`mx-auto flex w-full items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-7 lg:px-8 ${maxWidthClassName}`}
       >
         <Link
           href="/"
           aria-label={`${logo.alt} home`}
+          title="Go to home page"
           className={`inline-flex shrink-0 rounded-sm ${focusRing}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- default WSU CDN or per-form data/remote URL */}
@@ -90,8 +97,18 @@ export function AppBrandHeader({
             decoding="async"
           />
         </Link>
-        {actions ? (
-          <nav aria-label={actionsLabel} className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {actions || displayHomeLink ? (
+          <nav aria-label={actionsLabel} className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            {displayHomeLink ? (
+              <Link
+                href="/"
+                aria-label="Home"
+                title="Go to home page"
+                className={headerIconButtonClass}
+              >
+                <HomeIcon className="h-4 w-4 shrink-0" />
+              </Link>
+            ) : null}
             {actions}
           </nav>
         ) : null}

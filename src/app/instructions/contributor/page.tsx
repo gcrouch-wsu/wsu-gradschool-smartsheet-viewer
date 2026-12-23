@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HeaderIconLink, HeaderLogoutLink, HeaderSignedInIdentity } from "@/components/auth/HeaderLogoutLink";
 import { FormBrandHeader } from "@/components/forms/submission/FormBrandHeader";
-import { GuideBookIcon, HomeIcon } from "@/components/layout/HeaderIcons";
+import { GuideBookIcon } from "@/components/layout/HeaderIcons";
 import { resolveContributorPrincipal } from "@/lib/identity";
 
 export const metadata: Metadata = {
@@ -42,13 +42,10 @@ export default async function ContributorInstructionsPage() {
                 detail="Contributor"
               />
             ) : null}
-            <HeaderIconLink href="/instructions/admin" label="Admin guide">
+            <HeaderIconLink href="/instructions/admin" label="Admin guide" labeled={false}>
               <GuideBookIcon />
             </HeaderIconLink>
-            <HeaderIconLink href="/" label="Published views home" text="Home">
-              <HomeIcon />
-            </HeaderIconLink>
-            {signedIn ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" /> : null}
+            {signedIn ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" labeled={false} /> : null}
           </div>
         }
       />

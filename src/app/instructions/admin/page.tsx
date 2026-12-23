@@ -29,10 +29,10 @@ export default function AdminInstructionsPage() {
         actionsLabel="Guide navigation"
         actions={
           <div className="flex items-center gap-2">
-            <HeaderIconLink href="/admin" label="Admin">
+            <HeaderIconLink href="/admin" label="Admin" labeled={false}>
               <AdminIcon />
             </HeaderIconLink>
-            <HeaderIconLink href="/instructions/contributor" label="Contributor guide">
+            <HeaderIconLink href="/instructions/contributor" label="Contributor guide" labeled={false}>
               <GuideBookIcon />
             </HeaderIconLink>
           </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { headerPillButtonClass } from "@/components/auth/HeaderLogoutLink";
+import { headerIconButtonClass, headerPillButtonClass } from "@/components/auth/HeaderLogoutLink";
 import { GuideBookIcon, LogoutIcon } from "@/components/layout/HeaderIcons";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { navigateToLogout } from "@/lib/okta/navigate-logout";
@@ -20,6 +20,7 @@ interface ProductToolbarProps {
   loading?: boolean;
 }
 
+const iconButtonClass = `${headerIconButtonClass} disabled:opacity-60`;
 const pillButtonClass = `${headerPillButtonClass} disabled:opacity-60`;
 
 function initialsFromName(name: string): string {
@@ -76,7 +77,7 @@ export function ProductToolbar({
   const identityTooltip = [displayName, roleLabel].filter(Boolean).join(" · ");
 
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <div
         className="flex max-w-[11rem] min-w-0 items-center gap-2 rounded-full border border-line-strong bg-white py-1.5 pl-1.5 pr-3"
         title={identityTooltip}
@@ -94,12 +95,11 @@ export function ProductToolbar({
       {showAdminGuide ? (
         <Link
           href="/instructions/admin"
-          className={`${pillButtonClass} text-crimson hover:bg-[var(--crimson-soft)]`}
+          className={`${iconButtonClass} text-crimson hover:bg-[var(--crimson-soft)]`}
           title="Admin guide"
           aria-label="Admin guide"
         >
           <GuideBookIcon />
-          <span>Guide</span>
         </Link>
       ) : null}
       <button

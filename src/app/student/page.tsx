@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { StudentPageFrame } from "@/components/forms/student/StudentPageFrame";
 import { StudentSheetTable } from "@/components/forms/student/StudentSheetTable";
 import { readStudentPortalEmail } from "@/lib/forms/student-portal-access";
 import { getStudentConfigurationError } from "@/lib/forms/student-users";
-import { isOktaConfigured } from "@/lib/okta/config";
+import { buildOktaStartHref, isOktaConfigured } from "@/lib/okta/config";
 
 export const metadata: Metadata = {
   title: "Graduate School Student Portal",
@@ -25,6 +26,10 @@ export default async function StudentMySubmissionsPage({
       : await readStudentPortalEmail();
   const { page, error } = await searchParams;
   const errorMessage = typeof error === "string" && error.trim() ? error.trim() : null;
+
+  if (oktaEnabled && !portal.email && !errorMessage) {
+    redirect(buildOktaStartHref({ intent: "student", nextPath: "/student" }));
+  }
 
   return (
     <StudentPageFrame

@@ -5,7 +5,7 @@ import { ContributorLoginForm } from "@/components/views/contributor/Contributor
 import { ViewStyleWrapper } from "@/components/views/shell/ViewStyleWrapper";
 import { getContributorConfigurationError } from "@/lib/contributor-auth";
 import { resolveContributorPrincipal } from "@/lib/identity";
-import { isOktaConfigured } from "@/lib/okta/config";
+import { buildOktaStartHref, isOktaConfigured } from "@/lib/okta/config";
 import {
   loadPublicPageState,
   resolveRequestedResolvedView,
@@ -69,6 +69,17 @@ export default async function ContributorLoginPage({
   const contributor = await resolveContributorPrincipal();
   if (contributor?.email) {
     redirect(returnHref);
+  }
+
+  if (oktaEnabled && !errorMessage) {
+    redirect(
+      buildOktaStartHref({
+        intent: "contributor",
+        nextPath: returnHref,
+        slug,
+        viewId: activeView.id,
+      }),
+    );
   }
 
   return (

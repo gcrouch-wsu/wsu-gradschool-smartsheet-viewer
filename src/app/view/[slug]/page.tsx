@@ -21,6 +21,7 @@ import {
   getContributorConfigurationError,
 } from "@/lib/contributor-auth";
 import { resolveContributorPrincipal } from "@/lib/identity";
+import { buildOktaStartHref, isOktaConfigured } from "@/lib/okta/config";
 import {
   buildContributorEditingClientConfig,
   collectResolvableRowIdsForUnrestrictedEditing,
@@ -124,8 +125,16 @@ export default async function PublicViewPage({
   const contributorConfigurationError = getContributorConfigurationError();
   const editingEnabled = !embed && activeViewConfig.editing?.enabled && !contributorConfigurationError;
   const showContributorLoginLink = editingEnabled && activeViewConfig.editing?.showLoginLink !== false;
+  const publicPath = publicInteractiveHref(slug, activeView.id, singlePublishedView);
   const loginHref = showContributorLoginLink
-    ? publicContributorLoginHref(slug, activeView.id, singlePublishedView)
+    ? isOktaConfigured()
+      ? buildOktaStartHref({
+          intent: "contributor",
+          nextPath: publicPath,
+          slug,
+          viewId: activeView.id,
+        })
+      : publicContributorLoginHref(slug, activeView.id, singlePublishedView)
     : null;
   const showContributorInstructions =
     editingEnabled && activeViewConfig.editing?.showContributorInstructions !== false;
@@ -133,7 +142,6 @@ export default async function PublicViewPage({
   const exportCsvHref = !embed
     ? `/api/public/views/${encodeURIComponent(slug)}/export?viewId=${encodeURIComponent(activeView.id)}`
     : null;
-  const publicPath = publicInteractiveHref(slug, activeView.id, singlePublishedView);
   const publicOrigin = getPublicOrigin(await headers());
   const headerPublicUrl = publicOrigin ? `${publicOrigin}${publicPath}` : publicPath;
   const contributorInstructionsHref = showContributorInstructions ? "/instructions/contributor" : null;

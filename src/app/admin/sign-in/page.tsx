@@ -3,7 +3,7 @@ import { AdminSignInForm } from "@/components/admin/AdminSignInForm";
 import { FormBrandHeader } from "@/components/forms/submission/FormBrandHeader";
 import { getAdminConfigurationError, normalizeAdminNextPath } from "@/lib/admin-auth";
 import { getCurrentAdminAuthResult } from "@/lib/admin-users";
-import { isOktaConfigured } from "@/lib/okta/config";
+import { buildOktaStartHref, isOktaConfigured } from "@/lib/okta/config";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -28,6 +28,10 @@ export default async function AdminSignInPage({
       redirect("/admin/sources");
     }
     redirect(nextPath);
+  }
+
+  if (oktaEnabled && !errorMessage) {
+    redirect(buildOktaStartHref({ intent: "admin", nextPath }));
   }
 
   return (

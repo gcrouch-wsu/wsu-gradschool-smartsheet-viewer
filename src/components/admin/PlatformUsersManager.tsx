@@ -22,7 +22,6 @@ interface PlatformUsersManagerProps {
 interface UserFormState {
   email: string;
   displayName: string;
-  password: string;
   isActive: boolean;
   roles: AssignablePlatformRole[];
 }
@@ -84,7 +83,6 @@ function emptyForm(): UserFormState {
   return {
     email: "",
     displayName: "",
-    password: "",
     isActive: true,
     roles: ["admin"],
   };
@@ -133,7 +131,6 @@ export function PlatformUsersManager({
     setForm({
       email: user.email,
       displayName: user.displayName ?? "",
-      password: "",
       isActive: user.isActive,
       roles: user.roles.filter((r): r is AssignablePlatformRole =>
         ASSIGNABLE_ROLES.includes(r as AssignablePlatformRole),
@@ -163,7 +160,6 @@ export function PlatformUsersManager({
         displayName: form.displayName.trim() || undefined,
         roles,
         isActive: form.isActive,
-        ...(form.password ? { password: form.password } : {}),
       };
       const res = await fetch(
         editingId ? `/api/admin/platform-users/${editingId}` : "/api/admin/platform-users",
@@ -392,10 +388,14 @@ export function PlatformUsersManager({
       </TableShell>
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit user" : "Add user"}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-mist">Email / username</span>
+            <span className="mb-1 block font-medium text-ink">
+              Email <span className="text-crimson">*</span>
+            </span>
             <input
+              type="email"
+              placeholder="name@wsu.edu"
               className={inputClass}
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
@@ -403,26 +403,18 @@ export function PlatformUsersManager({
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-mist">Display name</span>
+            <span className="mb-1 block font-medium text-ink">
+              Display name <span className="font-normal text-mist">(optional)</span>
+            </span>
             <input
+              placeholder="Full name"
               className={inputClass}
               value={form.displayName}
               onChange={(e) => setForm((f) => ({ ...f, displayName: e.target.value }))}
             />
           </label>
-          <label className="block text-sm">
-            <span className="mb-1 block text-mist">
-              Password {editingId ? "(leave blank to keep)" : "(optional — send reset link)"}
-            </span>
-            <input
-              type="password"
-              className={inputClass}
-              value={form.password}
-              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            />
-          </label>
           <fieldset>
-            <legend className="mb-2 text-sm text-mist">Roles</legend>
+            <legend className="mb-2 text-sm font-medium text-ink">Roles</legend>
             <div className="grid grid-cols-2 gap-2">
               {ADMIN_MANAGED_ROLES.map((role) => (
                 <label key={role} className="flex items-center gap-2 text-sm">
@@ -443,13 +435,9 @@ export function PlatformUsersManager({
             </div>
             {form.roles.includes("contributor") ? (
               <p className="mt-2 text-xs text-mist">
-                Contributor is set when someone claims from a view contact column. It cannot be assigned here.
+                Contributor is assigned automatically from sheet contact columns.
               </p>
-            ) : (
-              <p className="mt-2 text-xs text-mist">
-                Contributors come from sheet contact columns on public views, not from this form.
-              </p>
-            )}
+            ) : null}
           </fieldset>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -459,21 +447,22 @@ export function PlatformUsersManager({
             />
             Active
           </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button type="button" variant="outline" className="w-full" onClick={() => setFormOpen(false)}>
               Cancel
             </Button>
             <Button
               type="button"
+              className="w-full"
               onClick={saveUser}
               disabled={
                 busy ||
-                !form.email ||
+                !form.email.trim() ||
                 (form.roles.filter((role) => ADMIN_MANAGED_ROLES.includes(role)).length === 0 &&
                   !form.roles.includes("contributor"))
               }
             >
-              Save
+              {busy ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>
