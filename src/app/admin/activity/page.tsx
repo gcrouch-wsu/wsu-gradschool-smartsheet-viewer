@@ -3,6 +3,7 @@ import {
   AdminDataTable,
   resolveAdminTablePage,
 } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { ActivityFilters } from "@/components/admin/ActivityFilters";
 import { ActivitySectionTabs } from "@/components/admin/ActivitySectionTabs";
 import { EmailDeliveryPanel } from "@/components/admin/EmailDeliveryPanel";
@@ -123,19 +124,19 @@ export default async function AdminActivityPage({
                   : null;
             return (
             <>
-              <p className="min-w-0 text-sm text-sub">{new Date(event.createdAt).toLocaleString()}</p>
-              <div className="min-w-0">
+              <TableCell className="whitespace-nowrap text-sm text-sub">{new Date(event.createdAt).toLocaleString()}</TableCell>
+              <TableCell>
                 <p className="font-medium text-ink">{event.actorLabel ?? event.actorId}</p>
                 <p className="mt-1 text-xs text-mist">{event.actorKind}</p>
-              </div>
-              <div className="min-w-0">
+              </TableCell>
+              <TableCell>
                 <p className="text-sm text-ink">{event.action}</p>
                 {metaLabel ? <p className="mt-1 text-xs text-mist">{metaLabel}</p> : null}
-              </div>
-              <p className="min-w-0 text-sm text-sub">
+              </TableCell>
+              <TableCell className="text-sm text-sub">
                 {event.resourceType}
                 {event.resourceId ? ` / ${event.resourceId}` : ""}
-              </p>
+              </TableCell>
             </>
             );
           }}

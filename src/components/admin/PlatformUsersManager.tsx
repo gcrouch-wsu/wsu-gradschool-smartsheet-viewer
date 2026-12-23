@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, TableShell } from "@/components/admin/WorkspacePrimitives";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { IconPencil, IconRefresh, IconTrash } from "@/components/forms/icons";
 import { useConfirmDialog } from "@/components/ui/ConfirmModal";
 import { Modal } from "@/components/ui/Modal";
+import { TableCell } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
 import {
   ADMIN_MANAGED_ROLES,
@@ -110,6 +112,7 @@ export function PlatformUsersManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<UserFormState>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
   const [resetUrl, setResetUrl] = useState<string | null>(null);
 
   const hasActiveFilters =
@@ -301,91 +304,87 @@ export function PlatformUsersManager({
         </Button>
       </div>
 
-      <TableShell>
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-line bg-[#faf7f8] text-xs uppercase tracking-wide text-mist">
-            <tr>
-              <th className="px-4 py-3 font-medium">User</th>
-              <th className="px-4 py-3 font-medium">Roles</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Updated</th>
-              <th className="px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((user) => (
-              <tr key={user.id} className="border-b border-line last:border-0">
-                <td className="px-4 py-3">
-                  <div className="font-medium text-ink">{user.displayName ?? user.email}</div>
-                  <div className="font-mono text-xs text-mist">{user.email}</div>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-1">
-                    {user.roles.map((role) => (
-                      <span
-                        key={role}
-                        className="rounded-full bg-[var(--crimson-soft)] px-2 py-0.5 text-[11px] font-medium text-crimson"
-                      >
-                        {ROLE_LABELS[role as AssignablePlatformRole] ?? role}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  {user.isActive ? "Active" : "Inactive"}
-                  {!user.hasPassword ? (
-                    <span className="ml-2 text-xs text-amber-700">Pending password</span>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3 text-mist">{formatTimestamp(user.updatedAt)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      className={iconBtnClass}
-                      onClick={() => openEdit(user)}
-                      disabled={busy}
-                      aria-label={`Edit ${user.displayName ?? user.email}`}
-                      title="Edit"
-                    >
-                      <IconPencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className={iconBtnClass}
-                      onClick={() => createResetLink(user.id)}
-                      disabled={busy}
-                      aria-label={`Generate reset link for ${user.displayName ?? user.email}`}
-                      title="Reset link"
-                    >
-                      <IconRefresh className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${iconBtnClass} text-rose-700 hover:bg-rose-50`}
-                      onClick={() => removeUser(user.id)}
-                      disabled={busy}
-                      aria-label={`Delete ${user.displayName ?? user.email}`}
-                      title="Delete"
-                    >
-                      <IconTrash className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-mist">
-                  {hasActiveFilters
-                    ? "No users match this search or filter."
-                    : "No managed users yet."}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </TableShell>
+      <AdminDataTable
+        headers={["User", "Roles", "Status", "Updated", "Actions"]}
+        items={filtered}
+        page={page}
+        onPageChange={setPage}
+        endAlignLastHeader
+        getRowKey={(user) => user.id}
+        empty={
+          <EmptyState
+            icon={<span className="text-sm font-semibold">U</span>}
+            title={hasActiveFilters ? "No users match this search or filter" : "No managed users yet"}
+            description={
+              hasActiveFilters
+                ? "Try clearing your search or changing the role or status filter."
+                : "Add a user to grant Admin, Programs Team, Coordinator, Approver, or Student access."
+            }
+            variant="panel"
+          />
+        }
+        renderRow={(user) => (
+          <>
+            <TableCell>
+              <div className="font-medium text-ink">{user.displayName ?? user.email}</div>
+              <div className="font-mono text-xs text-mist">{user.email}</div>
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-wrap gap-1">
+                {user.roles.map((role) => (
+                  <span
+                    key={role}
+                    className="rounded-full bg-[var(--crimson-soft)] px-2 py-0.5 text-[11px] font-medium text-crimson"
+                  >
+                    {ROLE_LABELS[role as AssignablePlatformRole] ?? role}
+                  </span>
+                ))}
+              </div>
+            </TableCell>
+            <TableCell>
+              {user.isActive ? "Active" : "Inactive"}
+              {!user.hasPassword ? (
+                <span className="ml-2 text-xs text-amber-700">Pending password</span>
+              ) : null}
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-mist">{formatTimestamp(user.updatedAt)}</TableCell>
+            <TableCell className="text-right">
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  className={iconBtnClass}
+                  onClick={() => openEdit(user)}
+                  disabled={busy}
+                  aria-label={`Edit ${user.displayName ?? user.email}`}
+                  title="Edit"
+                >
+                  <IconPencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className={iconBtnClass}
+                  onClick={() => createResetLink(user.id)}
+                  disabled={busy}
+                  aria-label={`Generate reset link for ${user.displayName ?? user.email}`}
+                  title="Reset link"
+                >
+                  <IconRefresh className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className={`${iconBtnClass} text-rose-700 hover:bg-rose-50`}
+                  onClick={() => removeUser(user.id)}
+                  disabled={busy}
+                  aria-label={`Delete ${user.displayName ?? user.email}`}
+                  title="Delete"
+                >
+                  <IconTrash className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </TableCell>
+          </>
+        )}
+      />
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit user" : "Add user"}>
         <div className="space-y-4">

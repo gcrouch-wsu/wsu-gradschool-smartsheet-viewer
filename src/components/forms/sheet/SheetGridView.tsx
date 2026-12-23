@@ -184,17 +184,24 @@ export function SheetGridView({
   );
 
   const visibleColumns = useMemo(() => {
-    if (columnFilter === "form") return columns.filter((c) => c.workflowRole === "form" || c.primary);
-    if (columnFilter === "workflow") {
-      return columns.filter(
-        (c) =>
-          c.workflowRole === "stage" ||
-          c.workflowRole === "overall" ||
-          c.workflowRole === "resend" ||
-          c.primary,
-      );
-    }
-    return columns;
+    const filtered =
+      columnFilter === "form"
+        ? columns.filter((c) => c.workflowRole === "form" || c.primary)
+        : columnFilter === "workflow"
+          ? columns.filter(
+              (c) =>
+                c.workflowRole === "stage" ||
+                c.workflowRole === "overall" ||
+                c.workflowRole === "resend" ||
+                c.primary,
+            )
+          : columns;
+    const isInternalStatus = (c: SheetGridColumn) =>
+      c.workflowRole === "overall" || c.title.trim().toLowerCase() === "internal status";
+    return [
+      ...filtered.filter((c) => !isInternalStatus(c)),
+      ...filtered.filter(isInternalStatus),
+    ];
   }, [columns, columnFilter]);
 
   const filteredRows = useMemo(() => {
@@ -224,6 +231,9 @@ export function SheetGridView({
   }, [rows]);
 
   const hasPrimarySticky = visibleColumns.some((c) => c.primary);
+  const hasApprovalColumn =
+    Boolean(workflow && workflow.approvalStages.length > 0) ||
+    stageColumns.length > 0;
 
   const filterPill = (id: ColumnFilter, label: string) => {
     const active = columnFilter === id;
@@ -311,34 +321,38 @@ export function SheetGridView({
         role="group"
         aria-label="Filter by submission status"
       >
-        <div className="grid grid-cols-2 gap-px bg-[color:var(--wsu-border)] sm:grid-cols-4">
+        <div className={`grid gap-px bg-[color:var(--wsu-border)] ${hasApprovalColumn ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-1"}`}>
           <StatusStat
             label="Total"
             value={metrics.total}
             selected={statusFilter === "all"}
             onSelect={() => setStatusFilter("all")}
           />
-          <StatusStat
-            label="In review"
-            value={metrics.inReview}
-            tone="text-amber-700"
-            selected={statusFilter === "current"}
-            onSelect={() => setStatusFilter("current")}
-          />
-          <StatusStat
-            label="Complete"
-            value={metrics.complete}
-            tone="text-emerald-700"
-            selected={statusFilter === "complete"}
-            onSelect={() => setStatusFilter("complete")}
-          />
-          <StatusStat
-            label="Declined"
-            value={metrics.declined}
-            tone="text-red-700"
-            selected={statusFilter === "declined"}
-            onSelect={() => setStatusFilter("declined")}
-          />
+          {hasApprovalColumn ? (
+            <>
+              <StatusStat
+                label="In review"
+                value={metrics.inReview}
+                tone="text-amber-700"
+                selected={statusFilter === "current"}
+                onSelect={() => setStatusFilter("current")}
+              />
+              <StatusStat
+                label="Complete"
+                value={metrics.complete}
+                tone="text-emerald-700"
+                selected={statusFilter === "complete"}
+                onSelect={() => setStatusFilter("complete")}
+              />
+              <StatusStat
+                label="Declined"
+                value={metrics.declined}
+                tone="text-red-700"
+                selected={statusFilter === "declined"}
+                onSelect={() => setStatusFilter("declined")}
+              />
+            </>
+          ) : null}
         </div>
         {metrics.total > 0 ? (
           <div className="flex h-1.5 w-full overflow-hidden" aria-hidden>
@@ -391,24 +405,28 @@ export function SheetGridView({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2" data-tour="fs-columns">
-            {filterPill("all", "All columns")}
-            {filterPill("form", "Form")}
-            {filterPill("workflow", "Approval")}
-          </div>
+          {hasApprovalColumn ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2" data-tour="fs-columns">
+                {filterPill("all", "All columns")}
+                {filterPill("form", "Form")}
+                {filterPill("workflow", "Approval")}
+              </div>
 
-          <label
-            className="flex cursor-pointer items-center gap-2 text-sm text-[color:var(--wsu-muted)]"
-            data-tour="fs-highlight"
-          >
-            <input
-              type="checkbox"
-              checked={highlightApprovals}
-              onChange={(e) => setHighlightApprovals(e.target.checked)}
-              className="h-4 w-4 rounded border-[color:var(--wsu-border)] text-wsu-crimson focus:ring-wsu-crimson"
-            />
-            Highlight approvals
-          </label>
+              <label
+                className="flex cursor-pointer items-center gap-2 text-sm text-[color:var(--wsu-muted)]"
+                data-tour="fs-highlight"
+              >
+                <input
+                  type="checkbox"
+                  checked={highlightApprovals}
+                  onChange={(e) => setHighlightApprovals(e.target.checked)}
+                  className="h-4 w-4 rounded border-[color:var(--wsu-border)] text-wsu-crimson focus:ring-wsu-crimson"
+                />
+                Highlight approvals
+              </label>
+            </>
+          ) : null}
         </div>
 
         {/* Workflow strip + legend */}
@@ -459,12 +477,14 @@ export function SheetGridView({
                   >
                     #
                   </th>
-                  <th
-                    scope="col"
-                    className="sticky left-11 top-0 z-30 min-w-[9.25rem] max-w-[12.5rem] border-b border-r border-[color:var(--wsu-border)] bg-[#eef0f4] px-2 py-2.5 text-left text-xs font-medium text-[color:var(--wsu-muted)]"
-                  >
-                    Approval
-                  </th>
+                  {hasApprovalColumn ? (
+                    <th
+                      scope="col"
+                      className="sticky left-11 top-0 z-30 min-w-[9.25rem] max-w-[12.5rem] border-b border-r border-[color:var(--wsu-border)] bg-[#eef0f4] px-2 py-2.5 text-left text-xs font-medium text-[color:var(--wsu-muted)]"
+                    >
+                      Approval
+                    </th>
+                  ) : null}
                   {visibleColumns.map((col) => {
                     const isPrimary = col.primary;
                     const stickyPrimary = isPrimary && hasPrimarySticky;
@@ -486,7 +506,7 @@ export function SheetGridView({
                           "sticky top-0 z-20 border-b border-r border-[color:var(--wsu-border)] px-3 py-2.5 text-left text-xs font-medium",
                           headTone,
                           stickyPrimary
-                            ? "left-48 z-30 min-w-[8.75rem] shadow-[2px_0_4px_rgba(0,0,0,0.04)]"
+                            ? `${hasApprovalColumn ? "left-48" : "left-11"} z-30 min-w-[8.75rem] shadow-[2px_0_4px_rgba(0,0,0,0.04)]`
                             : "min-w-[9rem] max-w-[12rem]",
                         ].join(" ")}
                       >
@@ -532,18 +552,20 @@ export function SheetGridView({
                     <td className="sticky left-0 z-10 border-b border-r border-[color:var(--wsu-border)] bg-white px-2 py-2 text-center text-xs text-[color:var(--wsu-muted)] group-hover:bg-[#faf4f5]">
                       {row.rowNumber ?? idx + 1}
                     </td>
-                    <td className="sticky left-11 z-10 border-b border-r border-[color:var(--wsu-border)] bg-white px-2 py-2 group-hover:bg-[#faf4f5]">
-                      {row.approvalStatus ? (
-                        <span
-                          className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${approvalBadgeClass(row.approvalStatus.state)}`}
-                          title={row.approvalStatus.stage}
-                        >
-                          {row.approvalStatus.label}
-                        </span>
-                      ) : (
-                        <span className="text-[color:var(--wsu-muted)]">—</span>
-                      )}
-                    </td>
+                    {hasApprovalColumn ? (
+                      <td className="sticky left-11 z-10 border-b border-r border-[color:var(--wsu-border)] bg-white px-2 py-2 group-hover:bg-[#faf4f5]">
+                        {row.approvalStatus ? (
+                          <span
+                            className={`inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${approvalBadgeClass(row.approvalStatus.state)}`}
+                            title={row.approvalStatus.stage}
+                          >
+                            {row.approvalStatus.label}
+                          </span>
+                        ) : (
+                          <span className="text-[color:var(--wsu-muted)]">—</span>
+                        )}
+                      </td>
+                    ) : null}
                     {visibleColumns.map((col) => {
                       const val = row.values[String(col.id)] ?? "";
                       const isWorkflow = col.workflowRole === "stage" || col.workflowRole === "overall";
@@ -566,7 +588,7 @@ export function SheetGridView({
                           className={[
                             "border-b border-r border-[color:var(--wsu-border)] px-3 py-2 align-middle",
                             stickyPrimary
-                              ? "sticky left-48 z-10 bg-white shadow-[2px_0_4px_rgba(0,0,0,0.04)] group-hover:bg-[#faf4f5]"
+                              ? `sticky ${hasApprovalColumn ? "left-48" : "left-11"} z-10 bg-white shadow-[2px_0_4px_rgba(0,0,0,0.04)] group-hover:bg-[#faf4f5]`
                               : "bg-white group-hover:bg-wsu-crimson/[0.02]",
                             toneCellClasses(tone, highlightApprovals && isWorkflow),
                             toneBorderClass(tone, highlightApprovals && isWorkflow),

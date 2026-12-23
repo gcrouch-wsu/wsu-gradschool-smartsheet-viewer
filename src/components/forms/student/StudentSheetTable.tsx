@@ -7,6 +7,7 @@ import {
   AdminDataTable,
   resolveAdminTablePage,
 } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { StudentLoginForm } from "@/components/forms/student/StudentLoginForm";
 import {
@@ -153,14 +154,14 @@ export function StudentSheetTable({
             }
             renderRow={(sheet) => (
               <>
-                <div className="min-w-0">
+                <TableCell className="min-w-0">
                   <p className="font-medium text-ink">{sheet.name}</p>
                   <p className="mt-1 text-xs text-sub">Submission sheet</p>
-                </div>
-                <p className="text-sm text-sub">
+                </TableCell>
+                <TableCell className="text-sm text-sub">
                   {sheet.ownedRowCount} submission{sheet.ownedRowCount === 1 ? "" : "s"}
-                </p>
-                <div className="sm:text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <Link
                     href={`/student/${encodeURIComponent(sheet.sheetId)}`}
                     data-tour="sm-open"
@@ -168,7 +169,7 @@ export function StudentSheetTable({
                   >
                     Open
                   </Link>
-                </div>
+                </TableCell>
               </>
             )}
           />

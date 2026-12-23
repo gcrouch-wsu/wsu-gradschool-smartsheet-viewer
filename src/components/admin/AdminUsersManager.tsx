@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, TableShell } from "@/components/admin/WorkspacePrimitives";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
+import { TableCell } from "@/components/ui/Table";
 import { IconMore } from "@/components/forms/icons";
 import { useConfirmDialog } from "@/components/ui/ConfirmModal";
 import { Modal } from "@/components/ui/Modal";
@@ -225,6 +227,7 @@ export function AdminUsersManager({
   const [query, setQuery] = useState("");
   const [resetLink, setResetLink] = useState<ResetLinkState | null>(null);
   const [loadingResetId, setLoadingResetId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const storageLabel = storageMode === "database" ? "Postgres" : "Local files";
   const storageDescription =
@@ -434,48 +437,61 @@ export function AdminUsersManager({
 
       <p className="text-xs text-sub">{storageDescription}</p>
 
-      {filteredUsers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line-strong bg-[#fdfbfc] px-5 py-12 text-center" data-tour="au-table">
-          <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--crimson-line)] bg-white text-sm font-semibold text-crimson">
-            A
+      {resetLink ? (
+        <div className="space-y-2 rounded-xl border border-line bg-[#fdfbfc] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-sub">
+              Single-use link, expires in 24 hours. Copy and send it to the admin out of band.
+            </p>
+            <Button type="button" variant="outline" onClick={() => setResetLink(null)}>
+              Dismiss
+            </Button>
           </div>
-          <h3 className="mt-3 text-sm font-medium text-ink">
-            {query.trim() ? "No users match your search" : "No managed users yet"}
-          </h3>
-          <p className="mx-auto mt-1 max-w-[34ch] text-[13px] text-sub">
-            {query.trim()
-              ? "Try a different name or email."
-              : "Add an Admin, Programs Team, or Coordinator by email. They create their password on first sign-in."}
-          </p>
-          {!query.trim() ? (
-            <div className="mt-4">
-              <Button type="button" variant="primary" onClick={openCreate}>
-                Add user
-              </Button>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <input
+              readOnly
+              value={resetLink.url}
+              className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <Button type="button" variant="primary" onClick={() => void handleCopy(resetLink.url)}>
+              {resetLink.copied ? "Copied" : "Copy"}
+            </Button>
+          </div>
         </div>
-      ) : (
-        <div data-tour="au-table">
-        <TableShell headers={["User", "Email", "Role", "Status", "Updated", "Actions"]} columns={6} endAlignLastHeader>
-          <div className="divide-y divide-line">
-            {filteredUsers.map((user) => (
-              <div
-                key={user.id}
-                className="grid grid-cols-2 gap-3 px-4 py-3 sm:grid-cols-6 sm:items-center"
-              >
-                <div className="min-w-0 sm:col-span-1">
-                  <p className="truncate text-sm font-medium text-ink">{user.displayName ?? user.username}</p>
-                </div>
-                <p className="truncate text-xs text-sub sm:text-sm">{user.username}</p>
-                <p className="text-xs font-medium capitalize text-ink sm:text-sm">
-                  {roleLabel(user.role)}
-                </p>
-                <div>
-                  <StatusPill active={user.isActive} hasPassword={user.hasPassword} />
-                </div>
-                <p className="hidden text-xs text-sub sm:block">{formatTimestamp(user.updatedAt)}</p>
-                <div className="sm:justify-self-end">
+      ) : null}
+
+      <div data-tour="au-table">
+        <AdminDataTable
+          headers={["User", "Email", "Role", "Status", "Updated", "Actions"]}
+          items={filteredUsers}
+          page={page}
+          onPageChange={setPage}
+          endAlignLastHeader
+          getRowKey={(user) => user.id}
+          empty={
+            <EmptyState
+              icon={<span className="text-sm font-semibold">A</span>}
+              title={query.trim() ? "No users match your search" : "No managed users yet"}
+              description={
+                query.trim()
+                  ? "Try a different name or email."
+                  : "Add an Admin, Programs Team, or Coordinator by email. They create their password on first sign-in."
+              }
+              variant="panel"
+            />
+          }
+          renderRow={(user) => (
+            <>
+              <TableCell className="font-medium text-ink">{user.displayName ?? user.username}</TableCell>
+              <TableCell className="text-sub">{user.username}</TableCell>
+              <TableCell className="font-medium capitalize text-ink">{roleLabel(user.role)}</TableCell>
+              <TableCell>
+                <StatusPill active={user.isActive} hasPassword={user.hasPassword} />
+              </TableCell>
+              <TableCell className="whitespace-nowrap text-xs text-sub">{formatTimestamp(user.updatedAt)}</TableCell>
+              <TableCell className="text-right">
+                <div className="flex justify-end">
                   <UserRowActions
                     user={user}
                     busy={isPending}
@@ -485,30 +501,11 @@ export function AdminUsersManager({
                     onDelete={(u) => void handleDelete(u)}
                   />
                 </div>
-                {resetLink?.userId === user.id ? (
-                  <div className="col-span-2 space-y-2 rounded-lg border border-line bg-[#fdfbfc] px-3 py-3 sm:col-span-6">
-                    <p className="text-xs text-sub">
-                      Single-use link, expires in 24 hours. Copy and send it to the admin out of band.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <input
-                        readOnly
-                        value={resetLink.url}
-                        className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
-                        onFocus={(event) => event.currentTarget.select()}
-                      />
-                      <Button type="button" variant="primary" onClick={() => void handleCopy(resetLink.url)}>
-                        {resetLink.copied ? "Copied" : "Copy"}
-                      </Button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </TableShell>
-        </div>
-      )}
+              </TableCell>
+            </>
+          )}
+        />
+      </div>
 
       <Modal
         open={modalOpen}
