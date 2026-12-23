@@ -42,16 +42,18 @@ export function ProductTourHost({
   storageKey,
   steps,
   enabled = true,
+  autoStart = false,
   buttonClassName,
   children,
 }: {
   storageKey: string;
   steps: ProductTourStep[];
   enabled?: boolean;
+  autoStart?: boolean;
   buttonClassName?: string;
   children?: ReactNode;
 }) {
-  const tour = useProductTour(storageKey, { enabled });
+  const tour = useProductTour(storageKey, { enabled, autoStart });
 
   return (
     <>
@@ -74,14 +76,16 @@ export function ProductTourControls({
   storageKey,
   steps,
   enabled = true,
+  autoStart = false,
   buttonClassName,
 }: {
   storageKey: string;
   steps: ProductTourStep[];
   enabled?: boolean;
+  autoStart?: boolean;
   buttonClassName?: string;
 }) {
-  const tour = useProductTour(storageKey, { enabled });
+  const tour = useProductTour(storageKey, { enabled, autoStart });
 
   return (
     <>
