@@ -1,30 +1,13 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { HeaderIconLink } from "@/components/auth/HeaderLogoutLink";
 import { AdminGuideTabs } from "@/components/admin/AdminGuideTabs";
 import { FormBrandHeader } from "@/components/forms/submission/FormBrandHeader";
+import { AdminIcon, GuideBookIcon } from "@/components/layout/HeaderIcons";
 
 export const metadata: Metadata = {
   title: "Admin guide - Smartsheet View",
   description: "Create sources, build views, publish updates, run sheet workflows, and check notifications and email delivery.",
 };
-
-function AdminIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-      <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-    </svg>
-  );
-}
-
-function ContributorGuideIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <path d="M14 2v6h6M8 13h8M8 17h5" />
-    </svg>
-  );
-}
 
 export default function AdminInstructionsPage() {
   return (
@@ -50,7 +33,7 @@ export default function AdminInstructionsPage() {
               <AdminIcon />
             </HeaderIconLink>
             <HeaderIconLink href="/instructions/contributor" label="Contributor guide">
-              <ContributorGuideIcon />
+              <GuideBookIcon />
             </HeaderIconLink>
           </div>
         }

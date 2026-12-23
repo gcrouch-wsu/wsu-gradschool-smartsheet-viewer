@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HeaderIconLink, HeaderLogoutLink, HeaderSignedInIdentity } from "@/components/auth/HeaderLogoutLink";
 import { FormBrandHeader } from "@/components/forms/submission/FormBrandHeader";
+import { GuideBookIcon, HomeIcon } from "@/components/layout/HeaderIcons";
 import { resolveContributorPrincipal } from "@/lib/identity";
 
 export const metadata: Metadata = {
@@ -8,24 +9,6 @@ export const metadata: Metadata = {
   description:
     "Help for WSU contributors: sign in with your WSU account and update your own row on a published Smartsheet view.",
 };
-
-function HomeIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M3 10.5L12 3l9 7.5" />
-      <path d="M5 9.5V20h14V9.5" />
-    </svg>
-  );
-}
-
-function GuideIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <path d="M14 2v6h6M8 13h8M8 17h5" />
-    </svg>
-  );
-}
 
 export default async function ContributorInstructionsPage() {
   const contributor = await resolveContributorPrincipal();
@@ -60,9 +43,9 @@ export default async function ContributorInstructionsPage() {
               />
             ) : null}
             <HeaderIconLink href="/instructions/admin" label="Admin guide">
-              <GuideIcon />
+              <GuideBookIcon />
             </HeaderIconLink>
-            <HeaderIconLink href="/" label="Published views home">
+            <HeaderIconLink href="/" label="Published views home" text="Home">
               <HomeIcon />
             </HeaderIconLink>
             {signedIn ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" /> : null}

@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
+import { LogoutIcon } from "@/components/layout/HeaderIcons";
 
 export const headerIconButtonClass =
-  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-white text-ink hover:border-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson";
+  "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-white text-ink transition hover:border-crimson hover:bg-[var(--crimson-soft)]/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson";
+
+export const headerPillButtonClass =
+  "inline-flex h-10 w-auto shrink-0 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-white px-3.5 text-[13px] font-medium whitespace-nowrap text-ink transition hover:border-crimson hover:bg-[var(--crimson-soft)]/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson";
 
 function initialsFromName(name: string): string {
   const source = name.includes("@") ? name.split("@")[0] ?? name : name;
@@ -43,28 +47,16 @@ export function HeaderSignedInIdentity({
   );
 }
 
-export function HeaderLogoutLink({ href, labeled = false }: { href: string; labeled?: boolean }) {
+export function HeaderLogoutLink({ href, labeled = true }: { href: string; labeled?: boolean }) {
   return (
     <a
       href={href}
       aria-label="Log out"
       title="Log out"
-      className={labeled ? `${headerIconButtonClass} w-auto gap-1.5 px-3` : headerIconButtonClass}
+      className={labeled ? headerPillButtonClass : headerIconButtonClass}
     >
-      <svg
-        className="h-4 w-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-        <path d="M16 17l5-5-5-5M21 12H9" />
-      </svg>
-      {labeled ? <span className="text-sm font-medium">Log out</span> : null}
+      <LogoutIcon />
+      {labeled ? <span>Log out</span> : null}
     </a>
   );
 }
@@ -72,11 +64,16 @@ export function HeaderLogoutLink({ href, labeled = false }: { href: string; labe
 export function HeaderIconLink({
   href,
   label,
+  text,
+  labeled = true,
   newWindow = false,
   children,
 }: {
   href: string;
   label: string;
+  /** Optional shorter visible label inside the pill; defaults to `label`. */
+  text?: string;
+  labeled?: boolean;
   newWindow?: boolean;
   children: ReactNode;
 }) {
@@ -87,9 +84,10 @@ export function HeaderIconLink({
       title={label}
       target={newWindow ? "_blank" : undefined}
       rel={newWindow ? "noopener noreferrer" : undefined}
-      className={headerIconButtonClass}
+      className={labeled ? headerPillButtonClass : headerIconButtonClass}
     >
       {children}
+      {labeled ? <span>{text ?? label}</span> : null}
     </a>
   );
 }
