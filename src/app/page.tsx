@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HeaderIconLink, HeaderLogoutLink, HeaderSignedInIdentity } from "@/components/auth/HeaderLogoutLink";
 import { AppBrandHeader } from "@/components/layout/AppBrandHeader";
+import { AdminIcon, StudentPortalIcon } from "@/components/layout/HeaderIcons";
 import { DatabaseUnavailable } from "@/components/DatabaseUnavailable";
 import type { PublicPageSummary } from "@/lib/config/types";
 import { isDatabaseUnavailableError } from "@/lib/database-unavailable";
@@ -9,34 +10,6 @@ import { getPublicPageSummaries } from "@/lib/public-view";
 import { testSmartsheetConnection } from "@/lib/smartsheet";
 
 export const dynamic = "force-dynamic";
-
-function StudentPortalIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M22 10L12 5 2 10l10 5 10-5z" />
-      <path d="M6 12.5v4.2c0 .6 2.7 2.3 6 2.3s6-1.7 6-2.3v-4.2" />
-      <path d="M22 10v6" />
-    </svg>
-  );
-}
-
-function AdminGuideIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-      <path d="M14 2v6h6M8 13h8M8 17h5" />
-    </svg>
-  );
-}
-
-function AdminIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-      <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
-    </svg>
-  );
-}
 
 function isContributorOnlySession(principal: Awaited<ReturnType<typeof resolveContributorPrincipal>>) {
   if (!principal?.capabilities.includes("contributor.edit")) return false;
@@ -71,7 +44,7 @@ export default async function HomePage() {
     null;
 
   return (
-    <div className="bg-canvas min-h-screen">
+    <div className="bg-canvas flex min-h-screen flex-col">
       <a
         href="#main-content"
         className={[
@@ -95,21 +68,15 @@ export default async function HomePage() {
                 detail="Contributor"
               />
             ) : null}
-            <HeaderIconLink href="/student" label="Student portal">
+            <HeaderIconLink href="/student" label="Student portal" labeled={false}>
               <StudentPortalIcon />
             </HeaderIconLink>
-            <HeaderIconLink href="/instructions/admin" label="Admin guide">
-              <AdminGuideIcon />
-            </HeaderIconLink>
-            <HeaderIconLink href="/admin" label="Admin">
-              <AdminIcon />
-            </HeaderIconLink>
-            {contributorSession ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" /> : null}
+            {contributorSession ? <HeaderLogoutLink href="/api/auth/okta/logout?next=/" labeled={false} /> : null}
           </>
         }
       />
 
-      <main id="main-content" tabIndex={-1} className="px-4 py-6 sm:px-7 sm:py-10 lg:px-8 lg:pb-16">
+      <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-7 sm:py-10 lg:px-8 lg:pb-16">
         <div className="mx-auto max-w-[1200px]">
           <div className="overflow-hidden rounded-[22px] border border-line bg-surface shadow-[var(--shadow-md)]">
             <header className="border-b border-line px-5 py-6 sm:px-8 sm:py-7">
@@ -236,6 +203,19 @@ export default async function HomePage() {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-line bg-surface/80 px-4 py-5 sm:px-7 lg:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 text-xs text-sub">
+          <p>Washington State University · Graduate School</p>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 font-medium text-sub transition hover:text-crimson focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
+          >
+            <AdminIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>Admin sign in</span>
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

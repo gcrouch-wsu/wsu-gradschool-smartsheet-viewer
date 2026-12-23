@@ -7,6 +7,7 @@ import {
   AdminDataTable,
   resolveAdminTablePage,
 } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { StudentLoginForm } from "@/components/forms/student/StudentLoginForm";
 import {
@@ -105,24 +106,24 @@ export function StudentSheetTable({
 
   return (
     <section className="rounded-xl border border-line bg-surface">
-      <div className="flex flex-col gap-4 border-b border-line px-5 py-5 sm:flex-row sm:items-end sm:justify-between">
-        <div data-tour="sm-heading">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-crimson">Graduate School</p>
-          <h2 className="mt-1 text-xl font-semibold text-ink">Student portal</h2>
-          <p className="mt-1 text-sm text-sub">Sheets that contain your Student Email.</p>
-        </div>
-        <div className="flex w-full flex-col gap-2 sm:max-w-xs">
-          <TourHowToButton onClick={tour.startTour} />
-          <label className="block w-full" data-tour="sm-search">
+      <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <p data-tour="sm-heading" className="text-sm font-medium text-sub">
+          {loading
+            ? "Loading sheets…"
+            : `${matchingSheets.length} ${matchingSheets.length === 1 ? "sheet" : "sheets"} linked to your WSU email`}
+        </p>
+        <div className="flex w-full items-center gap-2 sm:max-w-sm">
+          <label className="block min-w-0 flex-1" data-tour="sm-search">
             <span className="sr-only">Search submission sheets</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search sheets…"
-              className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-sm outline-none transition focus:border-crimson focus:ring-1 focus:ring-crimson"
+              className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none transition focus:border-crimson focus:ring-1 focus:ring-crimson"
             />
           </label>
+          <TourHowToButton onClick={tour.startTour} labeled={false} />
         </div>
       </div>
 
@@ -153,14 +154,14 @@ export function StudentSheetTable({
             }
             renderRow={(sheet) => (
               <>
-                <div className="min-w-0">
+                <TableCell className="min-w-0">
                   <p className="font-medium text-ink">{sheet.name}</p>
                   <p className="mt-1 text-xs text-sub">Submission sheet</p>
-                </div>
-                <p className="text-sm text-sub">
+                </TableCell>
+                <TableCell className="text-sm text-sub">
                   {sheet.ownedRowCount} submission{sheet.ownedRowCount === 1 ? "" : "s"}
-                </p>
-                <div className="sm:text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <Link
                     href={`/student/${encodeURIComponent(sheet.sheetId)}`}
                     data-tour="sm-open"
@@ -168,7 +169,7 @@ export function StudentSheetTable({
                   >
                     Open
                   </Link>
-                </div>
+                </TableCell>
               </>
             )}
           />

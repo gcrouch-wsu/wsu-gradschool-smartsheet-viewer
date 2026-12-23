@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button, TableShell } from "@/components/admin/WorkspacePrimitives";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
+import { TableCell } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
 import type { PrincipalCapability } from "@/lib/identity/principal";
 import type { RolePermissionMatrix } from "@/lib/platform-user-types";
@@ -94,50 +96,48 @@ export function RolesMatrixManager({ initialMatrix }: RolesMatrixManagerProps) {
         </Button>
       </div>
 
-      <TableShell>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-line bg-[#faf7f8] text-xs uppercase tracking-wide text-mist">
-              <tr>
-                <th className="sticky left-0 bg-[#faf7f8] px-4 py-3 font-medium">Role</th>
-                {matrix.capabilities.map((cap) => (
-                  <th key={cap} className="px-3 py-3 font-medium">
-                    {CAPABILITY_LABELS[cap] ?? cap}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {matrix.roles.map((role) => (
-                <tr key={role.id} className="border-b border-line last:border-0">
-                  <td className="sticky left-0 bg-white px-4 py-3">
-                    <div className="font-medium text-ink">{role.label}</div>
-                    {role.description ? <div className="text-xs text-mist">{role.description}</div> : null}
-                  </td>
-                  {matrix.capabilities.map((cap) => {
-                    const locked =
-                      (role.id === "owner" &&
-                        (OWNER_LOCKED_CAPABILITIES as readonly string[]).includes(cap)) ||
-                      isStudentPortalCapabilityLocked(role.id, cap);
-                    const checked = Boolean(matrix.matrix[role.id]?.[cap]);
-                    return (
-                      <td key={cap} className="px-3 py-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={locked || busy}
-                          onChange={() => toggle(role.id, cap)}
-                          aria-label={`${role.label} ${cap}`}
-                        />
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </TableShell>
+      <AdminDataTable
+        headers={["Role", ...matrix.capabilities.map((cap) => CAPABILITY_LABELS[cap] ?? cap)]}
+        items={matrix.roles}
+        page={1}
+        pageSize={50}
+        minWidth={720}
+        getRowKey={(role) => role.id}
+        empty={
+          <EmptyState
+            icon={<span className="text-sm font-semibold">R</span>}
+            title="No roles configured"
+            description="Roles and capabilities will appear here once configured."
+            variant="panel"
+          />
+        }
+        renderRow={(role) => (
+          <>
+            <TableCell className="sticky left-0 bg-white">
+              <div className="font-medium text-ink">{role.label}</div>
+              {role.description ? <div className="text-xs text-mist">{role.description}</div> : null}
+            </TableCell>
+            {matrix.capabilities.map((cap) => {
+              const locked =
+                (role.id === "owner" &&
+                  (OWNER_LOCKED_CAPABILITIES as readonly string[]).includes(cap)) ||
+                isStudentPortalCapabilityLocked(role.id, cap);
+              const checked = Boolean(matrix.matrix[role.id]?.[cap]);
+              return (
+                <TableCell key={cap} className="text-center">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={locked || busy}
+                    onChange={() => toggle(role.id, cap)}
+                    aria-label={`${role.label} ${cap}`}
+                  />
+                </TableCell>
+              );
+            })}
+          </>
+        )}
+      />
     </div>
   );
 }

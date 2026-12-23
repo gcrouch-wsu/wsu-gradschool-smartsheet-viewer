@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/AdminDataTable";
 import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { useConfirmDialog } from "@/components/ui/ConfirmModal";
+import { TableCell } from "@/components/ui/Table";
 
 interface ContributorUser {
   id: string;
@@ -227,12 +228,11 @@ export function ContributorAccountsManager({
           }
           renderRow={(user) => (
             <>
-              <div className="min-w-0 sm:col-span-1">
-                <p className="truncate text-sm font-medium text-ink">{user.email}</p>
-              </div>
-              <p className="hidden text-sm text-sub sm:block">{formatDate(user.createdAt)}</p>
-              <p className="hidden text-sm text-sub sm:block">{formatDate(user.updatedAt)}</p>
-              <div className="flex flex-wrap gap-2 sm:justify-end" data-tour="ac-actions">
+              <TableCell className="font-medium text-ink">{user.email}</TableCell>
+              <TableCell className="whitespace-nowrap text-sm text-sub">{formatDate(user.createdAt)}</TableCell>
+              <TableCell className="whitespace-nowrap text-sm text-sub">{formatDate(user.updatedAt)}</TableCell>
+              <TableCell className="text-right" data-tour="ac-actions">
+                <div className="flex flex-wrap justify-end gap-2">
                 <Button
                   type="button"
                   disabled={loadingResetId === user.id}
@@ -248,7 +248,8 @@ export function ContributorAccountsManager({
                 >
                   {removingId === user.id ? "Removing…" : "Remove"}
                 </Button>
-              </div>
+                </div>
+              </TableCell>
             </>
           )}
         />

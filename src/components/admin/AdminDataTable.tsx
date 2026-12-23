@@ -1,6 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { TableShell } from "@/components/admin/WorkspacePrimitives";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/Table";
 
 export const ADMIN_TABLE_PAGE_SIZE = 10;
 
@@ -25,11 +31,11 @@ function pageHref(basePath: string, page: number): string {
 export function AdminDataTable<T>({
   headers,
   items,
-  page,
-  basePath,
+  page = 1,
+  basePath = "",
+  onPageChange,
   pageSize = ADMIN_TABLE_PAGE_SIZE,
-  columns,
-  gridClassName,
+  minWidth,
   headerClassName,
   endAlignLastHeader = false,
   empty,
@@ -40,34 +46,28 @@ export function AdminDataTable<T>({
   headers: string[];
   items: T[];
   /** Current 1-based page (already clamped). */
-  page: number;
-  /** Path for pagination links, e.g. `/admin/sources`. */
-  basePath: string;
+  page?: number;
+  /** Path for URL pagination links, e.g. `/admin/sources`. */
+  basePath?: string;
+  /** Optional client-side pagination callback (renders buttons instead of links). */
+  onPageChange?: (nextPage: number) => void;
   pageSize?: number;
+  /** Optional min-width passed to the underlying <table> for horizontal scroll. */
+  minWidth?: number | string;
+  /** Kept for compatibility with callers; unused in semantic table mode. */
   columns?: number;
-  /** Optional Tailwind grid classes shared by header + rows (overrides equal `sm:grid-cols-N`). */
+  /** Kept for compatibility with callers; unused in semantic table mode. */
   gridClassName?: string;
-  /** Extra classes for the header row (e.g. `max-sm:hidden`). */
+  /** Extra classes for the table header. */
   headerClassName?: string;
+  /** Right-align the last header (use when the last column is action buttons). */
   endAlignLastHeader?: boolean;
   empty: ReactNode;
   getRowKey: (item: T) => string;
+  /** Return `<TableCell>` (`<td>`) elements for each column. */
   renderRow: (item: T) => ReactNode;
   className?: string;
 }) {
-  const colCount = Math.min(6, Math.max(2, columns ?? headers.length));
-  const smColsClass =
-    colCount === 2
-      ? "sm:grid-cols-2"
-      : colCount === 3
-        ? "sm:grid-cols-3"
-        : colCount === 4
-          ? "sm:grid-cols-4"
-          : colCount === 5
-            ? "sm:grid-cols-5"
-            : "sm:grid-cols-6";
-  const gridLayoutClass = gridClassName ?? `grid-cols-2 gap-3 ${smColsClass}`;
-
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const currentPage = Math.min(totalPages, Math.max(1, page));
   const start = (currentPage - 1) * pageSize;
@@ -76,29 +76,45 @@ export function AdminDataTable<T>({
   const showingTo = Math.min(start + pageSize, items.length);
   const showPager = items.length > pageSize;
 
+  const pagerBtnClass =
+    "rounded-full border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink transition hover:border-mist hover:bg-[#faf7f8]";
+  const pagerDisabledClass =
+    "rounded-full border border-line bg-white/60 px-3 py-1.5 text-sm font-medium text-mist";
+
   return (
-    <TableShell
-      headers={headers}
-      columns={colCount}
-      gridClassName={gridLayoutClass}
-      headerClassName={headerClassName}
-      endAlignLastHeader={endAlignLastHeader}
-      className={className}
-    >
+    <section className={`overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
       {items.length === 0 ? (
         <div className="p-5">{empty}</div>
       ) : (
         <>
-          <div className="divide-y divide-line">
-            {pageItems.map((item) => (
-              <div
-                key={getRowKey(item)}
-                className={`grid px-5 py-4 transition hover:bg-[#fdfafb] ${gridLayoutClass} sm:items-start`}
-              >
-                {renderRow(item)}
-              </div>
-            ))}
-          </div>
+          <Table minWidth={minWidth}>
+            <TableHeader className={`border-b border-line bg-[#fbf9fa] ${headerClassName ?? ""}`}>
+              <TableRow plain>
+                {headers.map((header, index) => {
+                  const isLast = index === headers.length - 1;
+                  return (
+                    <TableHead
+                      key={`${header}-${index}`}
+                      className={endAlignLastHeader && isLast ? "text-right" : undefined}
+                    >
+                      {header}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
+              {pageItems.map((item) => (
+                <TableRow
+                  key={getRowKey(item)}
+                  plain
+                  className="transition hover:bg-[#fdfafb]"
+                >
+                  {renderRow(item)}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
 
           {showPager ? (
             <div className="flex flex-col gap-3 border-t border-line bg-[#fbf9fa] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -107,43 +123,53 @@ export function AdminDataTable<T>({
               </p>
               <div className="flex items-center gap-2">
                 {currentPage > 1 ? (
-                  <Link
-                    href={pageHref(basePath, currentPage - 1)}
-                    className="rounded-full border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink transition hover:border-mist hover:bg-[#faf7f8]"
-                  >
-                    Previous
-                  </Link>
+                  onPageChange ? (
+                    <button
+                      type="button"
+                      onClick={() => onPageChange(currentPage - 1)}
+                      className={pagerBtnClass}
+                    >
+                      Previous
+                    </button>
+                  ) : (
+                    <Link href={pageHref(basePath, currentPage - 1)} className={pagerBtnClass}>
+                      Previous
+                    </Link>
+                  )
                 ) : (
-                  <span className="rounded-full border border-line bg-white/60 px-3 py-1.5 text-sm font-medium text-mist">
-                    Previous
-                  </span>
+                  <span className={pagerDisabledClass}>Previous</span>
                 )}
                 <span className="font-mono text-xs uppercase tracking-wide text-sub">
                   Page {currentPage} of {totalPages}
                 </span>
                 {currentPage < totalPages ? (
-                  <Link
-                    href={pageHref(basePath, currentPage + 1)}
-                    className="rounded-full border border-line-strong bg-white px-3 py-1.5 text-sm font-medium text-ink transition hover:border-mist hover:bg-[#faf7f8]"
-                  >
-                    Next
-                  </Link>
+                  onPageChange ? (
+                    <button
+                      type="button"
+                      onClick={() => onPageChange(currentPage + 1)}
+                      className={pagerBtnClass}
+                    >
+                      Next
+                    </button>
+                  ) : (
+                    <Link href={pageHref(basePath, currentPage + 1)} className={pagerBtnClass}>
+                      Next
+                    </Link>
+                  )
                 ) : (
-                  <span className="rounded-full border border-line bg-white/60 px-3 py-1.5 text-sm font-medium text-mist">
-                    Next
-                  </span>
+                  <span className={pagerDisabledClass}>Next</span>
                 )}
               </div>
             </div>
-          ) : items.length > 0 ? (
+          ) : (
             <div className="border-t border-line bg-[#fbf9fa] px-5 py-3">
               <p className="text-sm text-sub">
                 Showing {showingFrom}–{showingTo} of {items.length}
               </p>
             </div>
-          ) : null}
+          )}
         </>
       )}
-    </TableShell>
+    </section>
   );
 }

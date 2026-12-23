@@ -24,6 +24,21 @@ export interface OktaConfig {
   clientSecret: string;
 }
 
+export function buildOktaStartHref(options: {
+  intent: OktaSignInIntent;
+  nextPath: string;
+  slug?: string;
+  viewId?: string;
+}): string {
+  const params = new URLSearchParams({
+    intent: options.intent,
+    next: options.nextPath,
+  });
+  if (options.slug) params.set("slug", options.slug);
+  if (options.viewId) params.set("view", options.viewId);
+  return `${OKTA_START_PATH}?${params.toString()}`;
+}
+
 export function isOktaConfigured(): boolean {
   return Boolean(
     process.env[OKTA_ISSUER_ENV]?.trim() &&

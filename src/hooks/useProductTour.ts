@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export function useProductTour(storageKey: string, options?: { enabled?: boolean; autoStartDelayMs?: number }) {
+export function useProductTour(
+  storageKey: string,
+  options?: { enabled?: boolean; autoStart?: boolean; autoStartDelayMs?: number },
+) {
   const enabled = options?.enabled !== false;
+  const autoStart = options?.autoStart === true;
   const autoStartDelayMs = options?.autoStartDelayMs ?? 400;
   const [open, setOpen] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
@@ -32,7 +36,7 @@ export function useProductTour(storageKey: string, options?: { enabled?: boolean
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !autoStart) return;
     try {
       if (window.localStorage.getItem(storageKey)) return;
     } catch {
@@ -40,7 +44,7 @@ export function useProductTour(storageKey: string, options?: { enabled?: boolean
     }
     const timer = window.setTimeout(() => startTour(), autoStartDelayMs);
     return () => window.clearTimeout(timer);
-  }, [enabled, storageKey, autoStartDelayMs, startTour]);
+  }, [enabled, autoStart, storageKey, autoStartDelayMs, startTour]);
 
   return {
     open,

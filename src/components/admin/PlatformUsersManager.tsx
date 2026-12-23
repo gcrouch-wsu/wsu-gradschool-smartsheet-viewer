@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, TableShell } from "@/components/admin/WorkspacePrimitives";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { IconPencil, IconRefresh, IconTrash } from "@/components/forms/icons";
 import { useConfirmDialog } from "@/components/ui/ConfirmModal";
 import { Modal } from "@/components/ui/Modal";
+import { TableCell } from "@/components/ui/Table";
 import { useToast } from "@/components/ui/Toast";
 import {
   ADMIN_MANAGED_ROLES,
@@ -22,7 +24,6 @@ interface PlatformUsersManagerProps {
 interface UserFormState {
   email: string;
   displayName: string;
-  password: string;
   isActive: boolean;
   roles: AssignablePlatformRole[];
 }
@@ -84,7 +85,6 @@ function emptyForm(): UserFormState {
   return {
     email: "",
     displayName: "",
-    password: "",
     isActive: true,
     roles: ["admin"],
   };
@@ -112,6 +112,7 @@ export function PlatformUsersManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<UserFormState>(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(1);
   const [resetUrl, setResetUrl] = useState<string | null>(null);
 
   const hasActiveFilters =
@@ -133,7 +134,6 @@ export function PlatformUsersManager({
     setForm({
       email: user.email,
       displayName: user.displayName ?? "",
-      password: "",
       isActive: user.isActive,
       roles: user.roles.filter((r): r is AssignablePlatformRole =>
         ASSIGNABLE_ROLES.includes(r as AssignablePlatformRole),
@@ -163,7 +163,6 @@ export function PlatformUsersManager({
         displayName: form.displayName.trim() || undefined,
         roles,
         isActive: form.isActive,
-        ...(form.password ? { password: form.password } : {}),
       };
       const res = await fetch(
         editingId ? `/api/admin/platform-users/${editingId}` : "/api/admin/platform-users",
@@ -305,97 +304,97 @@ export function PlatformUsersManager({
         </Button>
       </div>
 
-      <TableShell>
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-line bg-[#faf7f8] text-xs uppercase tracking-wide text-mist">
-            <tr>
-              <th className="px-4 py-3 font-medium">User</th>
-              <th className="px-4 py-3 font-medium">Roles</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Updated</th>
-              <th className="px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((user) => (
-              <tr key={user.id} className="border-b border-line last:border-0">
-                <td className="px-4 py-3">
-                  <div className="font-medium text-ink">{user.displayName ?? user.email}</div>
-                  <div className="font-mono text-xs text-mist">{user.email}</div>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap gap-1">
-                    {user.roles.map((role) => (
-                      <span
-                        key={role}
-                        className="rounded-full bg-[var(--crimson-soft)] px-2 py-0.5 text-[11px] font-medium text-crimson"
-                      >
-                        {ROLE_LABELS[role as AssignablePlatformRole] ?? role}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  {user.isActive ? "Active" : "Inactive"}
-                  {!user.hasPassword ? (
-                    <span className="ml-2 text-xs text-amber-700">Pending password</span>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3 text-mist">{formatTimestamp(user.updatedAt)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      className={iconBtnClass}
-                      onClick={() => openEdit(user)}
-                      disabled={busy}
-                      aria-label={`Edit ${user.displayName ?? user.email}`}
-                      title="Edit"
-                    >
-                      <IconPencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className={iconBtnClass}
-                      onClick={() => createResetLink(user.id)}
-                      disabled={busy}
-                      aria-label={`Generate reset link for ${user.displayName ?? user.email}`}
-                      title="Reset link"
-                    >
-                      <IconRefresh className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className={`${iconBtnClass} text-rose-700 hover:bg-rose-50`}
-                      onClick={() => removeUser(user.id)}
-                      disabled={busy}
-                      aria-label={`Delete ${user.displayName ?? user.email}`}
-                      title="Delete"
-                    >
-                      <IconTrash className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-mist">
-                  {hasActiveFilters
-                    ? "No users match this search or filter."
-                    : "No managed users yet."}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </TableShell>
+      <AdminDataTable
+        headers={["User", "Roles", "Status", "Updated", "Actions"]}
+        items={filtered}
+        page={page}
+        onPageChange={setPage}
+        endAlignLastHeader
+        getRowKey={(user) => user.id}
+        empty={
+          <EmptyState
+            icon={<span className="text-sm font-semibold">U</span>}
+            title={hasActiveFilters ? "No users match this search or filter" : "No managed users yet"}
+            description={
+              hasActiveFilters
+                ? "Try clearing your search or changing the role or status filter."
+                : "Add a user to grant Admin, Programs Team, Coordinator, Approver, or Student access."
+            }
+            variant="panel"
+          />
+        }
+        renderRow={(user) => (
+          <>
+            <TableCell>
+              <div className="font-medium text-ink">{user.displayName ?? user.email}</div>
+              <div className="font-mono text-xs text-mist">{user.email}</div>
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-wrap gap-1">
+                {user.roles.map((role) => (
+                  <span
+                    key={role}
+                    className="rounded-full bg-[var(--crimson-soft)] px-2 py-0.5 text-[11px] font-medium text-crimson"
+                  >
+                    {ROLE_LABELS[role as AssignablePlatformRole] ?? role}
+                  </span>
+                ))}
+              </div>
+            </TableCell>
+            <TableCell>
+              {user.isActive ? "Active" : "Inactive"}
+              {!user.hasPassword ? (
+                <span className="ml-2 text-xs text-amber-700">Pending password</span>
+              ) : null}
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-mist">{formatTimestamp(user.updatedAt)}</TableCell>
+            <TableCell className="text-right">
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  className={iconBtnClass}
+                  onClick={() => openEdit(user)}
+                  disabled={busy}
+                  aria-label={`Edit ${user.displayName ?? user.email}`}
+                  title="Edit"
+                >
+                  <IconPencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className={iconBtnClass}
+                  onClick={() => createResetLink(user.id)}
+                  disabled={busy}
+                  aria-label={`Generate reset link for ${user.displayName ?? user.email}`}
+                  title="Reset link"
+                >
+                  <IconRefresh className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className={`${iconBtnClass} text-rose-700 hover:bg-rose-50`}
+                  onClick={() => removeUser(user.id)}
+                  disabled={busy}
+                  aria-label={`Delete ${user.displayName ?? user.email}`}
+                  title="Delete"
+                >
+                  <IconTrash className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </TableCell>
+          </>
+        )}
+      />
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit user" : "Add user"}>
-        <div className="space-y-3">
+        <div className="space-y-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-mist">Email / username</span>
+            <span className="mb-1 block font-medium text-ink">
+              Email <span className="text-crimson">*</span>
+            </span>
             <input
+              type="email"
+              placeholder="name@wsu.edu"
               className={inputClass}
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
@@ -403,26 +402,18 @@ export function PlatformUsersManager({
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-mist">Display name</span>
+            <span className="mb-1 block font-medium text-ink">
+              Display name <span className="font-normal text-mist">(optional)</span>
+            </span>
             <input
+              placeholder="Full name"
               className={inputClass}
               value={form.displayName}
               onChange={(e) => setForm((f) => ({ ...f, displayName: e.target.value }))}
             />
           </label>
-          <label className="block text-sm">
-            <span className="mb-1 block text-mist">
-              Password {editingId ? "(leave blank to keep)" : "(optional — send reset link)"}
-            </span>
-            <input
-              type="password"
-              className={inputClass}
-              value={form.password}
-              onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-            />
-          </label>
           <fieldset>
-            <legend className="mb-2 text-sm text-mist">Roles</legend>
+            <legend className="mb-2 text-sm font-medium text-ink">Roles</legend>
             <div className="grid grid-cols-2 gap-2">
               {ADMIN_MANAGED_ROLES.map((role) => (
                 <label key={role} className="flex items-center gap-2 text-sm">
@@ -443,13 +434,9 @@ export function PlatformUsersManager({
             </div>
             {form.roles.includes("contributor") ? (
               <p className="mt-2 text-xs text-mist">
-                Contributor is set when someone claims from a view contact column. It cannot be assigned here.
+                Contributor is assigned automatically from sheet contact columns.
               </p>
-            ) : (
-              <p className="mt-2 text-xs text-mist">
-                Contributors come from sheet contact columns on public views, not from this form.
-              </p>
-            )}
+            ) : null}
           </fieldset>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -459,21 +446,22 @@ export function PlatformUsersManager({
             />
             Active
           </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button type="button" variant="outline" className="w-full" onClick={() => setFormOpen(false)}>
               Cancel
             </Button>
             <Button
               type="button"
+              className="w-full"
               onClick={saveUser}
               disabled={
                 busy ||
-                !form.email ||
+                !form.email.trim() ||
                 (form.roles.filter((role) => ADMIN_MANAGED_ROLES.includes(role)).length === 0 &&
                   !form.roles.includes("contributor"))
               }
             >
-              Save
+              {busy ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>

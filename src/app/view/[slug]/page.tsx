@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { HeaderIconLink, HeaderLogoutLink, HeaderSignedInIdentity } from "@/components/auth/HeaderLogoutLink";
+import { ContributorSignInIcon, ExportCsvIcon, GuideBookIcon, PrintIcon } from "@/components/layout/HeaderIcons";
 import { AppBrandHeader } from "@/components/layout/AppBrandHeader";
 import { notFound } from "next/navigation";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -20,6 +21,7 @@ import {
   getContributorConfigurationError,
 } from "@/lib/contributor-auth";
 import { resolveContributorPrincipal } from "@/lib/identity";
+import { buildOktaStartHref, isOktaConfigured } from "@/lib/okta/config";
 import {
   buildContributorEditingClientConfig,
   collectResolvableRowIdsForUnrestrictedEditing,
@@ -123,8 +125,16 @@ export default async function PublicViewPage({
   const contributorConfigurationError = getContributorConfigurationError();
   const editingEnabled = !embed && activeViewConfig.editing?.enabled && !contributorConfigurationError;
   const showContributorLoginLink = editingEnabled && activeViewConfig.editing?.showLoginLink !== false;
+  const publicPath = publicInteractiveHref(slug, activeView.id, singlePublishedView);
   const loginHref = showContributorLoginLink
-    ? publicContributorLoginHref(slug, activeView.id, singlePublishedView)
+    ? isOktaConfigured()
+      ? buildOktaStartHref({
+          intent: "contributor",
+          nextPath: publicPath,
+          slug,
+          viewId: activeView.id,
+        })
+      : publicContributorLoginHref(slug, activeView.id, singlePublishedView)
     : null;
   const showContributorInstructions =
     editingEnabled && activeViewConfig.editing?.showContributorInstructions !== false;
@@ -132,7 +142,6 @@ export default async function PublicViewPage({
   const exportCsvHref = !embed
     ? `/api/public/views/${encodeURIComponent(slug)}/export?viewId=${encodeURIComponent(activeView.id)}`
     : null;
-  const publicPath = publicInteractiveHref(slug, activeView.id, singlePublishedView);
   const publicOrigin = getPublicOrigin(await headers());
   const headerPublicUrl = publicOrigin ? `${publicOrigin}${publicPath}` : publicPath;
   const contributorInstructionsHref = showContributorInstructions ? "/instructions/contributor" : null;
@@ -234,22 +243,15 @@ export default async function PublicViewPage({
               <div className="flex flex-wrap items-center justify-end gap-2">
               {!showPublicEditingChrome && !signedInContributorEmail && loginHref ? (
                 <span data-tour="pv-signin" className="inline-flex">
-                <HeaderIconLink href={loginHref} label="Contributor sign in">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4" />
-                    <path d="M10 17l5-5-5-5M15 12H3" />
-                  </svg>
+                <HeaderIconLink href={loginHref} label="Contributor sign in" text="Sign in">
+                  <ContributorSignInIcon />
                 </HeaderIconLink>
                 </span>
               ) : null}
               {printHref ? (
                 <span data-tour="pv-print" className="inline-flex">
-                <HeaderIconLink href={printHref} label="Print / PDF">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M6 9V3h12v6" />
-                    <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" />
-                    <path d="M6 14h12v7H6z" />
-                  </svg>
+                <HeaderIconLink href={printHref} label="Print / PDF" text="Print">
+                  <PrintIcon />
                 </HeaderIconLink>
                 </span>
               ) : null}
@@ -257,21 +259,14 @@ export default async function PublicViewPage({
               {exportCsvHref ? (
                 <span data-tour="pv-export" className="inline-flex">
                 <HeaderIconLink href={exportCsvHref} label="Export CSV">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M12 3v12" />
-                    <path d="M7 10l5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
+                  <ExportCsvIcon />
                 </HeaderIconLink>
                 </span>
               ) : null}
               {contributorInstructionsHref ? (
                 <span data-tour="pv-instructions" className="inline-flex">
-                <HeaderIconLink href={contributorInstructionsHref} label="Contributor instructions" newWindow>
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                    <path d="M14 2v6h6M8 13h8M8 17h5" />
-                  </svg>
+                <HeaderIconLink href={contributorInstructionsHref} label="Contributor instructions" text="Instructions" newWindow>
+                  <GuideBookIcon />
                 </HeaderIconLink>
                 </span>
               ) : null}

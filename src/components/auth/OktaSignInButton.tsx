@@ -1,8 +1,6 @@
 "use client";
 
-type OktaSignInIntent = "admin" | "student" | "contributor";
-
-const OKTA_START_PATH = "/api/auth/okta/start";
+import { buildOktaStartHref, type OktaSignInIntent } from "@/lib/okta/config";
 
 const primaryButtonClass =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--wsu-crimson)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[color:var(--wsu-crimson-dark)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--wsu-crimson)] disabled:cursor-not-allowed disabled:bg-[color:rgba(152,30,50,0.45)]";
@@ -24,14 +22,7 @@ export function OktaSignInButton({
   label?: string;
   errorMessage?: string | null;
 }) {
-  const params = new URLSearchParams({
-    intent,
-    next: nextPath,
-  });
-  if (slug) params.set("slug", slug);
-  if (viewId) params.set("view", viewId);
-
-  const href = `${OKTA_START_PATH}?${params.toString()}`;
+  const href = buildOktaStartHref({ intent, nextPath, slug, viewId });
 
   return (
     <div className="space-y-4">

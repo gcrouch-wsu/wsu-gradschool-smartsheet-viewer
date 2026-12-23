@@ -10,6 +10,7 @@ import {
 } from "@/components/admin/AdminDataTable";
 import { Button, EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { IconCheck, IconX } from "@/components/forms/icons";
+import { TableCell } from "@/components/ui/Table";
 import { UnderlineTabs } from "@/components/ui/UnderlineTabs";
 import { useToast } from "@/components/ui/Toast";
 import type { ContactChangeRequest } from "@/lib/forms/store/contact-change-requests";
@@ -202,9 +203,7 @@ export function ContactReroutesManager({
           page={page}
           basePath={basePath}
           pageSize={ADMIN_TABLE_PAGE_SIZE}
-          columns={6}
-          gridClassName="grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1.45fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.65fr)_auto] sm:gap-x-4 sm:gap-y-2"
-          headerClassName="max-sm:hidden"
+          minWidth={780}
           endAlignLastHeader
           getRowKey={(req) => req.id}
           empty={
@@ -239,9 +238,8 @@ export function ContactReroutesManager({
 
             return (
               <>
-                <div className="min-w-0 overflow-hidden">
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-sub sm:hidden">Requested</p>
-                  <p className="truncate font-medium text-ink" title={req.requestedBy.name}>
+                <TableCell className="align-top">
+                  <p className="font-medium text-ink" title={req.requestedBy.name}>
                     {req.requestedBy.name}
                   </p>
                   <p className="mt-1 text-xs text-sub">
@@ -251,13 +249,12 @@ export function ContactReroutesManager({
                     {formatWhen(req.requestedAt)}
                   </p>
                   {req.note ? <p className="mt-1 line-clamp-2 text-xs text-sub">{req.note}</p> : null}
-                </div>
-                <div className="min-w-0 overflow-hidden">
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-sub sm:hidden">Sheet</p>
+                </TableCell>
+                <TableCell className="align-top">
                   <p className="break-words text-sm font-medium text-ink" title={sheetTitle}>
                     {sheetTitle}
                   </p>
-                  <p className="mt-1 truncate text-xs text-sub" title={`Row ${req.rowId}`}>
+                  <p className="mt-1 text-xs text-sub" title={`Row ${req.rowId}`}>
                     Row {req.rowId}
                   </p>
                   <Link
@@ -266,19 +263,20 @@ export function ContactReroutesManager({
                   >
                     Open sheet
                   </Link>
-                </div>
-                <div className="min-w-0 overflow-hidden">
+                </TableCell>
+                <TableCell className="align-top">
                   <p className="break-words text-sm text-ink">{req.stageTitle}</p>
                   <p className={`mt-1 text-xs ${req.isCurrentStage ? "text-amber-800" : "text-sub"}`}>
                     {req.isCurrentStage ? "Current pending stage" : "Future stage"}
                   </p>
-                </div>
-                <div className="min-w-0 overflow-hidden">
+                </TableCell>
+                <TableCell className="align-top">
                   <p className="break-words text-xs text-sub">From: {prev}</p>
                   <p className="mt-0.5 break-words text-sm font-medium text-ink">To: {next}</p>
-                </div>
-                <p className="min-w-0 overflow-hidden text-sm capitalize text-sub">{req.status}</p>
-                <div className="flex flex-nowrap items-center gap-2 sm:justify-end" data-tour="ar-actions">
+                </TableCell>
+                <TableCell className="align-top text-sm capitalize text-sub">{req.status}</TableCell>
+                <TableCell className="text-right align-top" data-tour="ar-actions">
+                  <div className="flex flex-nowrap items-center justify-end gap-2">
                   {req.status === "pending" ? (
                     <>
                       <button
@@ -303,12 +301,13 @@ export function ContactReroutesManager({
                       </button>
                     </>
                   ) : (
-                    <span className="text-xs text-sub sm:text-right">
+                    <span className="text-xs text-sub">
                       {req.reviewedBy?.name ? `By ${req.reviewedBy.name}` : "—"}
                       {req.reviewedAt ? ` · ${formatWhen(req.reviewedAt)}` : ""}
                     </span>
                   )}
-                </div>
+                  </div>
+                </TableCell>
               </>
             );
           }}

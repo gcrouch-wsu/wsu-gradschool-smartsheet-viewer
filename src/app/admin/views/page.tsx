@@ -3,6 +3,7 @@ import {
   AdminDataTable,
   resolveAdminTablePage,
 } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import {
   VIEWS_LIST_TOUR_STEPS,
   VIEWS_LIST_TOUR_STORAGE_KEY,
@@ -90,17 +91,20 @@ export default async function ViewsIndexPage({
           }
           renderRow={(view) => (
             <>
-              <div className="min-w-0">
+              <TableCell>
                 <Link href={`/admin/views/${view.id}`} className="font-medium text-ink hover:text-crimson">
                   {view.label}
                 </Link>
                 <p className="mt-1 text-xs text-sub">{view.layout}</p>
-              </div>
-              <p className="min-w-0 text-sm text-sub">{sourceMap.get(view.sourceId) ?? view.sourceId}</p>
-              <code className="min-w-0 truncate text-xs text-sub">
-                {publicInteractiveHref(view.slug, view.id, uniquePublicSlug(view.slug))}
-              </code>
-              <div className="flex flex-wrap items-center gap-2" data-tour="av-status">
+              </TableCell>
+              <TableCell className="text-sm text-sub">{sourceMap.get(view.sourceId) ?? view.sourceId}</TableCell>
+              <TableCell>
+                <code className="text-xs text-sub">
+                  {publicInteractiveHref(view.slug, view.id, uniquePublicSlug(view.slug))}
+                </code>
+              </TableCell>
+              <TableCell data-tour="av-status">
+                <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs uppercase tracking-wide text-crimson">
                   {view.public ? "Published" : "Draft"}
                 </span>
@@ -110,7 +114,8 @@ export default async function ViewsIndexPage({
                 >
                   Preview
                 </Link>
-              </div>
+                </div>
+              </TableCell>
             </>
           )}
         />

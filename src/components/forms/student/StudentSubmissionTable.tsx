@@ -7,6 +7,7 @@ import {
   AdminDataTable,
   resolveAdminTablePage,
 } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { EmptyState } from "@/components/admin/WorkspacePrimitives";
 import {
   STUDENT_SHEET_TOUR_STEPS,
@@ -75,6 +76,10 @@ export function StudentSubmissionTable({
       [row.label, row.overall, row.approvalStatus?.label].filter(Boolean).join(" ").toLowerCase().includes(term),
     );
   }, [query, rows]);
+  const hasApprovalStatus = useMemo(
+    () => rows.some((row) => Boolean(row.approvalStatus?.label || row.overall)),
+    [rows],
+  );
   const currentPage = resolveAdminTablePage(page, matchingRows.length);
   const basePath = `/student/${encodeURIComponent(sheetId)}`;
 
@@ -109,12 +114,12 @@ export function StudentSubmissionTable({
       {!loading && !error ? (
         <div data-tour="ss-table">
           <AdminDataTable
-            headers={["Submission", "Status", "Submitted", "Open"]}
+            headers={hasApprovalStatus ? ["Submission", "Status", "Submitted", "Open"] : ["Submission", "Submitted", "Open"]}
             items={matchingRows}
             page={currentPage}
             basePath={basePath}
             pageSize={ADMIN_TABLE_PAGE_SIZE}
-            columns={4}
+            columns={hasApprovalStatus ? 4 : 3}
             endAlignLastHeader
             getRowKey={(row) => String(row.rowId)}
             empty={
@@ -127,10 +132,12 @@ export function StudentSubmissionTable({
             }
             renderRow={(row) => (
               <>
-                <p className="min-w-0 font-medium text-ink">{row.label}</p>
-                <p className="text-sm text-sub">{row.approvalStatus?.label || row.overall || "In review"}</p>
-                <p className="text-sm text-sub">{formatDate(row.createdAt)}</p>
-                <div className="sm:text-right">
+                <TableCell className="min-w-0 font-medium text-ink">{row.label}</TableCell>
+                {hasApprovalStatus ? (
+                  <TableCell className="text-sm text-sub">{row.approvalStatus?.label || row.overall || "In review"}</TableCell>
+                ) : null}
+                <TableCell className="text-sm text-sub">{formatDate(row.createdAt)}</TableCell>
+                <TableCell className="text-right">
                   <Link
                     href={`${basePath}/${row.rowId}`}
                     data-tour="ss-view"
@@ -138,7 +145,7 @@ export function StudentSubmissionTable({
                   >
                     View
                   </Link>
-                </div>
+                </TableCell>
               </>
             )}
           />

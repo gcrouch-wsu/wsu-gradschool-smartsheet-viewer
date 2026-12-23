@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { MAX_RUN_ATTEMPTS } from "@/lib/workflows/retry-policy";
 import type { ActivityFailedRun } from "@/lib/workflows/activity-failures";
@@ -91,8 +92,8 @@ export function FailedRunsPanel({
         }
         renderRow={(run) => (
           <>
-            <p className="min-w-0 text-sm text-sub">{new Date(run.createdAt).toLocaleString()}</p>
-            <div className="min-w-0">
+            <TableCell className="whitespace-nowrap text-sm text-sub">{new Date(run.createdAt).toLocaleString()}</TableCell>
+            <TableCell className="min-w-0">
               <p className="text-sm font-medium text-ink">{run.workflowName}</p>
               <p className="mt-1 text-xs text-mist">
                 {run.rowId ? `Row ${run.rowId}` : "No row"}
@@ -105,9 +106,9 @@ export function FailedRunsPanel({
                   </>
                 ) : null}
               </p>
-            </div>
-            <p className="min-w-0 text-sm text-ink">{retryText(run)}</p>
-            <p className="min-w-0 text-sm text-ink">{run.error || "No error message was recorded."}</p>
+            </TableCell>
+            <TableCell className="text-sm text-ink">{retryText(run)}</TableCell>
+            <TableCell className="text-sm text-ink">{run.error || "No error message was recorded."}</TableCell>
           </>
         )}
       />

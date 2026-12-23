@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { TableCell } from "@/components/ui/Table";
 import { EmptyState } from "@/components/admin/WorkspacePrimitives";
 import { EdgeDrawer } from "@/components/ui/EdgeDrawer";
 import { SES_EVENT_KINDS, SES_EVENT_LABELS, SES_EVENT_MEANINGS, type SesEventKind } from "@/lib/ses/events";
@@ -184,11 +185,11 @@ export function EmailDeliveryPanel({
         }
         renderRow={(event) => (
           <>
-            <p className="min-w-0 text-sm text-sub">{new Date(event.occurredAt).toLocaleString()}</p>
-            <p className="min-w-0 text-sm text-ink">{event.kind ? SES_EVENT_LABELS[event.kind] : event.eventType}</p>
-            <p className="min-w-0 break-all text-sm text-ink">{event.recipientEmail}</p>
-            <p className="min-w-0 text-sm text-sub">{event.subject || "—"}</p>
-            <div className="min-w-0">
+            <TableCell className="whitespace-nowrap text-sm text-sub">{new Date(event.occurredAt).toLocaleString()}</TableCell>
+            <TableCell className="text-sm text-ink">{event.kind ? SES_EVENT_LABELS[event.kind] : event.eventType}</TableCell>
+            <TableCell className="break-all text-sm text-ink">{event.recipientEmail}</TableCell>
+            <TableCell className="text-sm text-sub">{event.subject || "—"}</TableCell>
+            <TableCell>
               <p className="text-sm text-ink">{event.outcome}</p>
               <button
                 type="button"
@@ -197,7 +198,7 @@ export function EmailDeliveryPanel({
               >
                 View
               </button>
-            </div>
+            </TableCell>
           </>
         )}
       />
