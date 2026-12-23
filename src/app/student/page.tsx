@@ -33,8 +33,6 @@ export default async function StudentMySubmissionsPage({
 
   return (
     <StudentPageFrame
-      title="Graduate School Student Portal"
-      description="View your submission sheets, track their status, and propose contact reroutes for Programs Team review."
       showSignOut={Boolean(portal.email) && !portal.preview}
       previewEmail={portal.preview ? portal.email : null}
     >
